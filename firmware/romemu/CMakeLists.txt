@@ -9,8 +9,11 @@ project(picocart_romemu C CXX ASM)
 set(CMAKE_C_STANDARD 11)
 pico_sdk_init()
 
-# The dock image: ROM_IMAGE=path.dck or path.bin[@ADDR]; default the 8 KB "Hello world" AROS test cart.
-set(ROM_IMAGE "${CMAKE_CURRENT_LIST_DIR}/../../../2068TapToCart/2068TapToCart/tapFiles/junkBin.bin@0x8000" CACHE STRING "dock image")
+# A cart built into the firmware, served when the drive has none: ROM_IMAGE=path.dck or path.bin[@ADDR].
+# Empty (the default, and what releases use) builds in no cart: the cart stays off the bus until one is copied on.
+set(ROM_IMAGE "" CACHE STRING "dock image built into the firmware; empty for none")
+# The version stamped into the UF2 (picotool info) and printed on the status line. Releases set it from the tag.
+set(PICOCART_VERSION "dev" CACHE STRING "firmware version")
 add_custom_command(OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/rom_image.h
     COMMAND python3 ${CMAKE_CURRENT_LIST_DIR}/mkimage.py ${CMAKE_CURRENT_BINARY_DIR}/rom_image.h ${ROM_IMAGE}
     DEPENDS ${CMAKE_CURRENT_LIST_DIR}/mkimage.py VERBATIM)
@@ -57,9 +60,13 @@ target_compile_definitions(romemu PRIVATE
     PICO_STDIO_USB_ENABLE_RESET_VIA_VENDOR_INTERFACE=1
     PICO_STDIO_USB_RESET_INTERFACE_SUPPORT_MS_OS_20_DESCRIPTOR=0
     PICO_STDIO_USB_ENABLE_RESET_VIA_BAUD_RATE=1
-    LED2_PERCENT=${LED2_PERCENT})
+    LED2_PERCENT=${LED2_PERCENT}
+    PICOCART_VERSION="${PICOCART_VERSION}")
 target_link_libraries(romemu pico_stdlib pico_multicore pico_unique_id hardware_adc hardware_flash hardware_pwm
     tinyusb_device tinyusb_board)
 pico_enable_stdio_usb(romemu 1)
 pico_enable_stdio_uart(romemu 0)
+pico_set_program_name(romemu "2068 PicoCart")
+pico_set_program_version(romemu "${PICOCART_VERSION}")
+pico_set_program_url(romemu "https://github.com/timex-sinclair-projects/2068PicoCart")
 pico_add_extra_outputs(romemu)

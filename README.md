@@ -16,6 +16,7 @@ A dock cartridge for the Timex Sinclair 2068, built around a Raspberry Pi RP2354
 - **No USB needed in the 2068.** The cart runs on the 2068's own +5 V. USB is only for copying carts onto it, and the cart can be powered by USB alone for that.
 - **Safe on the bus.** The 74LVC245 data buffer stays off until the cart sees the 2068's +5 V hold steady.
 - **USB serial.** Status and debug output come over the same USB-C cable. `picotool load -f` can reflash the cart without pressing BOOTSEL.
+- **Firmware updates from the browser.** The [web installer](https://timex-sinclair-projects.github.io/2068PicoCart/) puts the latest release on the cart from desktop Chrome or Edge, with no button to press. The carts on the drive stay.
 
 ## Hardware
 
@@ -55,6 +56,12 @@ Two programs are in [`firmware/`](firmware). Both use the board header in [`firm
 
 The menu is a machine-code AROS cart that the firmware serves at $8000, with a directory table at $9000 that lists the carts on the drive. When you choose one, the menu copies a short routine into HOME RAM and runs it from there. The routine writes the entry number to $BFFF in the dock, the cart's mailbox. It then waits about a second while the firmware swaps in the chosen cart, pages HOME back in and jumps to $0000. The 2068 starts up again and reads the new cart's header. [`firmware/tests/menu_dck.py`](firmware/tests/menu_dck.py) builds the menu with a test directory as a `.dck`, for trying it in an emulator such as ZEsarUX.
 
+### Install
+
+Use the [web installer](https://timex-sinclair-projects.github.io/2068PicoCart/) in desktop Chrome or Edge, or download the UF2 for your board from the [latest release](https://github.com/timex-sinclair-projects/2068PicoCart/releases/latest) and drag it onto the `RP2350` drive (hold BOOT while plugging in). `picocart-rev0.2.uf2` is for rev 0.2 boards, `picocart-rev0.1.uf2` for rev 0.1. Updating keeps the carts on the drive. The installer's source is in [`installer/`](installer).
+
+To make a release, push a tag: `git tag v1.2.3 && git push origin v1.2.3`. CI builds both UF2s, publishes the release and updates the installer.
+
 ### Build
 
 You need the Pico SDK 2.2.0 or later, the Arm GNU toolchain, CMake, Ninja and picotool.
@@ -74,7 +81,7 @@ The white LED (D4) runs at 3% brightness by default, to suit rev 0.1 boards, whe
 cmake -S firmware/romemu -B firmware/romemu/build -DLED2_PERCENT=100
 ```
 
-Optionally, you can compile a fallback image into the firmware. The cart serves it when the drive has no cart on it:
+Optionally, you can compile a fallback image into the firmware. The cart serves it when the drive has no cart on it. By default there is none:
 
 ```bash
 cmake -S firmware/romemu -B firmware/romemu/build -DROM_IMAGE="path/to/cart.dck"

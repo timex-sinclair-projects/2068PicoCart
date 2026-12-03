@@ -288,7 +288,7 @@ int main(void) {
 
         if ((int32_t)(t - next_print) >= 0) {
             next_print = t + 1000;
-            printf("romemu %s [%s] chunks %02x RAM %02x  DOCK %.2f V VBUS %.2f V  bus %s  reads %lu (+%lu) "
+            printf("romemu " PICOCART_VERSION " %s [%s] chunks %02x RAM %02x  DOCK %.2f V VBUS %.2f V  bus %s  reads %lu (+%lu) "
                    "writes %lu  last %04lx  boot %lu us\n",
                    SERVING_NAME[serving], image_name, image_chunks, ram_chunks, dock, sense_volts(1),
                    bus_on ? "ON" : "off", (unsigned long)r, (unsigned long)(r - last_reads),

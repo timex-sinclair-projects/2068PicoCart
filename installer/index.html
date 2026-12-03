@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>2068 PicoCart Firmware Installer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<link rel="stylesheet" href="installer.css">
+<script type="module" src="app.js"></script>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <div class="eyebrow">Timex Sinclair 2068 · Dock cartridge</div>
+  <h1>PicoCart firmware installer</h1>
+  <p class="lede">Put the latest firmware on your 2068 PicoCart from this page. The carts on its
+    <code>PICOCART</code> drive and the cart it was serving stay where they are.</p>
+  <div class="release" id="release">Loading the latest release…</div>
+</header>
+
+<div id="unsupported" class="note bad" hidden style="margin-top:24px">
+  <p><b>This browser can't talk to the cart.</b> Open this page in desktop Chrome or Edge
+    (Windows, macOS, Linux or ChromeOS). Safari, Firefox and phones don't have the USB features it needs.
+    You can still <a href="#by-hand">install the firmware by hand</a>.</p>
+</div>
+
+<section id="s-board">
+  <h2><span class="n">01</span>Which board?</h2>
+  <p>Turn the cart over. The two revisions take slightly different firmware: it sets the
+    brightness of the white LED.</p>
+  <div class="choices">
+    <label class="choice"><input type="radio" name="board" value="rev0.2"><span class="t">Rev 0.2</span>
+      <span class="d">“2068 PicoCart rev 0.2” is printed on the underside, and the buttons are labelled MENU and BOOT.</span></label>
+    <label class="choice"><input type="radio" name="board" value="rev0.1"><span class="t">Rev 0.1</span>
+      <span class="d">Nothing printed on the underside, and the buttons say SW1 and SW2.</span></label>
+  </div>
+  <p style="font-size:15.5px;color:var(--muted)">Not sure? Pick rev 0.1. On a rev 0.2 board its only
+    effect is a dimmer white LED.</p>
+</section>
+
+<section id="s-bootsel" hidden>
+  <h2><span class="n">02</span>Connect the cart</h2>
+  <ol>
+    <li>Take the cart out of the 2068.</li>
+    <li>Plug it into this computer with a USB-C cable. The <code>PICOCART</code> drive appears.</li>
+    <li>Press <b>Restart into BOOTSEL</b> and pick <b>PicoCart Serial</b> (or the
+      <code>usbmodem</code> port) in the list. The <code>PICOCART</code> drive goes away and a drive called
+      <code>RP2350</code> appears in its place. That's the cart waiting for new firmware.</li>
+  </ol>
+  <div class="row">
+    <button id="b-reset">Restart into BOOTSEL</button>
+    <button id="b-already" class="secondary">It's already in BOOTSEL</button>
+  </div>
+  <p class="status" id="st-bootsel"></p>
+  <details>
+    <summary>Do it with the button instead</summary>
+    <p>Unplug the cart. Hold the <b>BOOT</b> button (SW2 on rev 0.1: the one nearer the USB socket), plug the cable back in,
+      then let go. The <code>RP2350</code> drive appears. Then press <b>It's already in BOOTSEL</b>.</p>
+    <p>Use the button if the serial port isn't in the list, or for a new cart with no firmware on it yet.</p>
+  </details>
+</section>
+
+<section id="s-install" hidden>
+  <h2><span class="n">03</span>Install</h2>
+  <p>Press <b>Install</b> and pick <b>RP2350 Boot</b> in the list. This takes a few seconds,
+    then the cart restarts with the new firmware.</p>
+  <div class="row">
+    <button id="b-install">Install</button>
+    <button id="b-drive" class="secondary" hidden>Use the RP2350 drive instead</button>
+  </div>
+  <div id="drive-help" class="note" hidden>
+    <p>The browser will ask for a folder. Pick the <b>RP2350</b> drive itself (not a folder on it),
+      then allow the page to save changes to it.</p>
+  </div>
+  <progress id="progress" max="1" value="0" hidden></progress>
+  <p class="status" id="st-install"></p>
+  <div id="done" class="note good" hidden>
+    <p><b>Done.</b> The cart has restarted with firmware <span id="done-ver"></span>. The <code>PICOCART</code>
+      drive comes back with your carts on it. Eject it, unplug the cart and put it back in the 2068.</p>
+  </div>
+  <details id="log-box">
+    <summary>Details</summary>
+    <pre class="log" id="log"></pre>
+  </details>
+</section>
+
+<section id="by-hand">
+  <h2><span class="n">—</span>By hand</h2>
+  <p>Download the firmware for your board, put the cart in BOOTSEL (hold <b>BOOT</b>, or SW2, while plugging it in),
+    and drag the file onto the <code>RP2350</code> drive. The cart restarts by itself when the copy finishes.
+    This also keeps the carts on the <code>PICOCART</code> drive.</p>
+  <ul id="downloads"><li>Loading…</li></ul>
+  <p>With <a href="https://github.com/raspberrypi/picotool">picotool</a>, no button is needed:
+    <code>picotool load -f -x picocart-rev0.2.uf2</code></p>
+</section>
+
+<footer>
+  <a href="https://github.com/timex-sinclair-projects/2068PicoCart">2068 PicoCart on GitHub</a> ·
+  <a href="https://github.com/timex-sinclair-projects/2068PicoCart/releases">All releases</a> ·
+  <a href="https://github.com/timex-sinclair-projects/2068PicoCart/tree/main/docs/manual">User's manual</a>
+</footer>
+
+</div>
+</body>
+</html>

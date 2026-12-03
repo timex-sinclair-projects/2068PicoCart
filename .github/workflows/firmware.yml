@@ -1,0 +1,83 @@
+# Builds the cart firmware for both board revisions. A v* tag also publishes a GitHub Release
+# with the two UF2s, which pages.yml then puts on the web installer.
+name: Firmware
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+    paths: ['firmware/**', 'installer/**', '.github/workflows/firmware.yml']
+  pull_request:
+    paths: ['firmware/**', 'installer/**', '.github/workflows/firmware.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  PICO_SDK_VERSION: 2.2.0
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Toolchain
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends cmake ninja-build gcc-arm-none-eabi \
+            libnewlib-arm-none-eabi libstdc++-arm-none-eabi-newlib build-essential pkg-config libusb-1.0-0-dev
+
+      - name: Pico SDK
+        run: |
+          git clone --depth 1 -b "$PICO_SDK_VERSION" https://github.com/raspberrypi/pico-sdk.git "$RUNNER_TEMP/pico-sdk"
+          git -C "$RUNNER_TEMP/pico-sdk" submodule update --init --depth 1 lib/tinyusb
+          echo "PICO_SDK_PATH=$RUNNER_TEMP/pico-sdk" >> "$GITHUB_ENV"
+
+      - name: Version
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then v="$GITHUB_REF_NAME"; else v="dev-$(git rev-parse --short HEAD)"; fi
+          echo "VERSION=$v" >> "$GITHUB_ENV"
+          echo "Firmware version: $v"
+
+      # Rev 0.1 boards have R15 = 100 R, so the white LED is dimmed to 3%; rev 0.2 has 3k3 and wants 100%.
+      - name: Build
+        run: |
+          mkdir -p dist
+          for v in rev0.1:3 rev0.2:100; do
+            rev=${v%%:*} led=${v##*:}
+            cmake -S firmware/romemu -B "build-$rev" -G Ninja -DCMAKE_BUILD_TYPE=Release \
+              -DPICOCART_VERSION="$VERSION" -DLED2_PERCENT="$led" -DROM_IMAGE=
+            ninja -C "build-$rev"
+            cp "build-$rev/romemu.uf2" "dist/picocart-$rev.uf2"
+          done
+          ls -l dist
+
+      - name: Test the installer's UF2 check on these builds
+        run: node installer/test/uf2.test.mjs dist/*.uf2
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: picocart-firmware-${{ env.VERSION }}
+          path: dist/*.uf2
+
+      - name: Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cat > notes.md <<NOTES
+          **Install it from your browser:** https://timex-sinclair-projects.github.io/2068PicoCart/ (desktop Chrome or Edge).
+
+          Or by hand: hold BOOT (SW2 on rev 0.1) while plugging the cart into USB, and drag the UF2 for your board onto the \`RP2350\` drive. Updating keeps the carts on the \`PICOCART\` drive.
+
+          | File | Board |
+          |---|---|
+          | \`picocart-rev0.2.uf2\` | rev 0.2 ("rev 0.2" on the underside): white LED at full brightness |
+          | \`picocart-rev0.1.uf2\` | rev 0.1: white LED dimmed to 3% for its 100 Ω R15 |
+          NOTES
+          gh release create "$GITHUB_REF_NAME" dist/picocart-rev0.2.uf2 dist/picocart-rev0.1.uf2 \
+            --title "PicoCart firmware $GITHUB_REF_NAME" --notes-file notes.md --generate-notes --verify-tag
