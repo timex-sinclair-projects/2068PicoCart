@@ -43,11 +43,12 @@ jobs:
           echo "VERSION=$v" >> "$GITHUB_ENV"
           echo "Firmware version: $v"
 
-      # Rev 0.1 boards have R15 = 100 R, so the white LED is dimmed to 3%; rev 0.2 has 3k3 and wants 100%.
+      # Rev 0.1 boards have R15 = 100 R, so the white LED is dimmed to 3%. Rev 0.2 (3k3, LED at 100%)
+      # isn't built yet: add rev0.2:100 here, to build-payload.sh and to the page when it is.
       - name: Build
         run: |
           mkdir -p dist
-          for v in rev0.1:3 rev0.2:100; do
+          for v in rev0.1:3; do
             rev=${v%%:*} led=${v##*:}
             cmake -S firmware/romemu -B "build-$rev" -G Ninja -DCMAKE_BUILD_TYPE=Release \
               -DPICOCART_VERSION="$VERSION" -DLED2_PERCENT="$led" -DROM_IMAGE=
@@ -72,12 +73,7 @@ jobs:
           cat > notes.md <<NOTES
           **Install it from your browser:** https://timex-sinclair-projects.github.io/2068PicoCart/ (desktop Chrome or Edge).
 
-          Or by hand: hold BOOT (SW2 on rev 0.1) while plugging the cart into USB, and drag the UF2 for your board onto the \`RP2350\` drive. Updating keeps the carts on the \`PICOCART\` drive.
-
-          | File | Board |
-          |---|---|
-          | \`picocart-rev0.2.uf2\` | rev 0.2 ("rev 0.2" on the underside): white LED at full brightness |
-          | \`picocart-rev0.1.uf2\` | rev 0.1: white LED dimmed to 3% for its 100 Ω R15 |
+          Or by hand: hold SW2 (BOOT) while plugging the cart into USB, and drag \`picocart-rev0.1.uf2\` onto the \`RP2350\` drive. Updating keeps the carts on the \`PICOCART\` drive.
           NOTES
-          gh release create "$GITHUB_REF_NAME" dist/picocart-rev0.2.uf2 dist/picocart-rev0.1.uf2 \
+          gh release create "$GITHUB_REF_NAME" dist/picocart-rev0.1.uf2 \
             --title "PicoCart firmware $GITHUB_REF_NAME" --notes-file notes.md --generate-notes --verify-tag

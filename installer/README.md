@@ -3,10 +3,12 @@
 A static page that installs the cart firmware from the browser:
 **https://timex-sinclair-projects.github.io/2068PicoCart/**. Desktop Chrome or Edge.
 
-1. **Board.** Rev 0.1 or rev 0.2: the two UF2s differ only in the white LED's brightness (`LED2_PERCENT`).
-2. **BOOTSEL.** Web Serial opens the cart's serial port at 1200 baud, and the firmware restarts into the
+Releases carry one UF2, for rev 0.1 boards. `manifest.json` lists it under `boards`, so a rev 0.2 build
+(white LED at `LED2_PERCENT=100`) can be added with a board choice on the page once those boards exist.
+
+1. **BOOTSEL.** Web Serial opens the cart's serial port at 1200 baud, and the firmware restarts into the
    boot ROM (`PICO_STDIO_USB_ENABLE_RESET_VIA_BAUD_RATE`). Or the user holds BOOT while plugging in.
-3. **Install.** WebUSB/PICOBOOT erases, writes and reads back the firmware, then reboots. If the boot ROM
+2. **Install.** WebUSB/PICOBOOT erases, writes and reads back the firmware, then reboots. If the boot ROM
    can't be opened, the page writes the UF2 onto the `RP2350` drive through the File System Access API
    instead, as a drag would.
 
@@ -33,9 +35,9 @@ a TS-Pico v3 card.
 
 ## Deployment
 
-[firmware.yml](../.github/workflows/firmware.yml) builds both UF2s on every push. A `v*` tag also
-publishes a GitHub Release with them. [pages.yml](../.github/workflows/pages.yml) then publishes this
-page to GitHub Pages with the latest release's UF2s beside it: the page fetches them same-origin, since
+[firmware.yml](../.github/workflows/firmware.yml) builds the UF2 on every push. A `v*` tag also
+publishes a GitHub Release with it. [pages.yml](../.github/workflows/pages.yml) then publishes this
+page to GitHub Pages with the latest release's UF2 beside it: the page fetches them same-origin, since
 release downloads send no CORS headers. One-time setup: **Settings → Pages → Source → GitHub Actions**.
 
 To release: `git tag v1.2.3 && git push origin v1.2.3`.
@@ -45,6 +47,6 @@ To release: `git tag v1.2.3 && git push origin v1.2.3`.
 Web Serial and WebUSB need a secure context, which includes `http://localhost`:
 
 ```bash
-installer/build-payload.sh installer v0.0-test https://example.invalid 2026-01-01 <dir with picocart-rev0.{1,2}.uf2>
+installer/build-payload.sh installer v0.0-test https://example.invalid 2026-01-01 <dir with picocart-rev0.1.uf2>
 python3 -m http.server 8000 --directory installer
 ```
