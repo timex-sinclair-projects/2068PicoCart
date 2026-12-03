@@ -27,22 +27,9 @@
     You can still <a href="#by-hand">install the firmware by hand</a>.</p>
 </div>
 
-<section id="s-board">
-  <h2><span class="n">01</span>Which board?</h2>
-  <p>Turn the cart over. The two revisions take slightly different firmware: it sets the
-    brightness of the white LED.</p>
-  <div class="choices">
-    <label class="choice"><input type="radio" name="board" value="rev0.2"><span class="t">Rev 0.2</span>
-      <span class="d">“2068 PicoCart rev 0.2” is printed on the underside, and the buttons are labelled MENU and BOOT.</span></label>
-    <label class="choice"><input type="radio" name="board" value="rev0.1"><span class="t">Rev 0.1</span>
-      <span class="d">Nothing printed on the underside, and the buttons say SW1 and SW2.</span></label>
-  </div>
-  <p style="font-size:15.5px;color:var(--muted)">Not sure? Pick rev 0.1. On a rev 0.2 board its only
-    effect is a dimmer white LED.</p>
-</section>
 
 <section id="s-bootsel" hidden>
-  <h2><span class="n">02</span>Connect the cart</h2>
+  <h2><span class="n">01</span>Connect the cart</h2>
   <ol>
     <li>Take the cart out of the 2068.</li>
     <li>Plug it into this computer with a USB-C cable. The <code>PICOCART</code> drive appears.</li>
@@ -57,14 +44,14 @@
   <p class="status" id="st-bootsel"></p>
   <details>
     <summary>Do it with the button instead</summary>
-    <p>Unplug the cart. Hold the <b>BOOT</b> button (SW2 on rev 0.1: the one nearer the USB socket), plug the cable back in,
+    <p>Unplug the cart. Hold the <b>SW2</b> button (the one nearer the USB socket), plug the cable back in,
       then let go. The <code>RP2350</code> drive appears. Then press <b>It's already in BOOTSEL</b>.</p>
     <p>Use the button if the serial port isn't in the list, or for a new cart with no firmware on it yet.</p>
   </details>
 </section>
 
 <section id="s-install" hidden>
-  <h2><span class="n">03</span>Install</h2>
+  <h2><span class="n">02</span>Install</h2>
   <p>Press <b>Install</b> and pick <b>RP2350 Boot</b> in the list. This takes a few seconds,
     then the cart restarts with the new firmware.</p>
   <div class="row">
@@ -89,12 +76,12 @@
 
 <section id="by-hand">
   <h2><span class="n">—</span>By hand</h2>
-  <p>Download the firmware for your board, put the cart in BOOTSEL (hold <b>BOOT</b>, or SW2, while plugging it in),
+  <p>Download the firmware, put the cart in BOOTSEL (hold <b>SW2</b> while plugging it in),
     and drag the file onto the <code>RP2350</code> drive. The cart restarts by itself when the copy finishes.
     This also keeps the carts on the <code>PICOCART</code> drive.</p>
   <ul id="downloads"><li>Loading…</li></ul>
   <p>With <a href="https://github.com/raspberrypi/picotool">picotool</a>, no button is needed:
-    <code>picotool load -f -x picocart-rev0.2.uf2</code></p>
+    <code>picotool load -f -x picocart-rev0.1.uf2</code></p>
 </section>
 
 <footer>

@@ -58,9 +58,9 @@ The menu is a machine-code AROS cart that the firmware serves at $8000, with a d
 
 ### Install
 
-Use the [web installer](https://timex-sinclair-projects.github.io/2068PicoCart/) in desktop Chrome or Edge, or download the UF2 for your board from the [latest release](https://github.com/timex-sinclair-projects/2068PicoCart/releases/latest) and drag it onto the `RP2350` drive (hold BOOT while plugging in). `picocart-rev0.2.uf2` is for rev 0.2 boards, `picocart-rev0.1.uf2` for rev 0.1. Updating keeps the carts on the drive. The installer's source is in [`installer/`](installer).
+Use the [web installer](https://timex-sinclair-projects.github.io/2068PicoCart/) in desktop Chrome or Edge, or download `picocart-rev0.1.uf2` from the [latest release](https://github.com/timex-sinclair-projects/2068PicoCart/releases/latest) and drag it onto the `RP2350` drive (hold SW2, BOOT, while plugging in). Releases are built for rev 0.1 boards only, until rev 0.2 boards exist. Updating keeps the carts on the drive. The installer's source is in [`installer/`](installer).
 
-To make a release, push a tag: `git tag v1.2.3 && git push origin v1.2.3`. CI builds both UF2s, publishes the release and updates the installer.
+To make a release, push a tag: `git tag v1.2.3 && git push origin v1.2.3`. CI builds the UF2, publishes the release and updates the installer.
 
 ### Build
 
