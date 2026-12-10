@@ -14,7 +14,8 @@ Runs on Linux (a Raspberry Pi is fine) or a Mac, using only Python 3's standard 
 The cart prints a status line once a second over USB serial. This script finds the cart,
 timestamps every line into a log file, and after each 2068 power-up it summarises that power-up:
 the 2068's +5 V at the cart, what the cart served, how many dock reads and writes the 2068 made
-and when they stopped, and the last dock address it read.
+and when they stopped, and the last dock address it read. Firmware built with BUS_TRACE=1 also prints its first dock
+cycles 3 s after each power-up; those go into the log and the summary, not onto the screen.
 
   python3 telemetry.py --replay picocart-....log   summarise an existing log again
   python3 telemetry.py --port /dev/ttyACM0          use this serial port
@@ -38,6 +39,7 @@ STATUS = re.compile(
     r"RAM (?P<ram>[0-9a-fA-F]+)\s+DOCK (?P<dock>-?[\d.]+) V VBUS (?P<vbus>-?[\d.]+) V\s+"
     r"bus (?P<bus>\w+)\s+reads (?P<reads>\d+) \(\+\d+\)\s+writes (?P<writes>\d+)\s+"
     r"last (?P<last>[0-9a-fA-F]+)")
+TRACE = re.compile(r"trace\s+(\d+) \+\s*(\d+) us ([RW]) ([0-9a-fA-F]{4}) ([0-9a-fA-F]{2})(.*)$")
 LOG_LINE = re.compile(r"^(\d\d:\d\d:\d\d\.\d\d\d)  (.*)$")
 
 
@@ -59,6 +61,8 @@ class Session:
         self.reading_at_end = False
         self.addrs = []                  # distinct last-read addresses, in order seen
         self.messages = []
+        self.trace_header = None         # from a diagnostic build (BUS_TRACE=1)
+        self.trace = []                  # (us, R/W, address, data, flags)
         self.prev_reads = 0
         self.samples = 0
 
@@ -112,7 +116,26 @@ class Session:
         shown = self.addrs[-8:]
         more = "... " if len(self.addrs) > 8 else ""
         out.append("  Last dock address each second: %s%s" % (more, " ".join("$" + a for a in shown)))
+        out.extend(self.trace_summary())
         return "\n".join(out)
+
+    def trace_summary(self):
+        if self.trace_header is None:
+            return []
+        out = ["  " + self.trace_header]
+        if not self.trace:
+            return out
+        held = sum(1 for e in self.trace if "held" in e[4])
+        out.append("  Recorded: %d reads, %d writes; %d with the bus held off, %d with it on"
+                   % (sum(1 for e in self.trace if e[1] == "R"), sum(1 for e in self.trace if e[1] == "W"),
+                      held, len(self.trace) - held))
+        out.append("  First cycles (time after the cart started serving):")
+        for us, kind, addr, data, flags in self.trace[:16]:
+            out.append("    +%8.3f ms  %s $%s  %s %s" % (us / 1000.0, kind, addr, data, flags.strip()))
+        if len(self.trace) > 16:
+            us, kind, addr, data, flags = self.trace[-1]
+            out.append("    ... last recorded at +%.3f ms: %s $%s" % (us / 1000.0, kind, addr))
+        return out
 
 
 class Tracker:
@@ -126,6 +149,8 @@ class Tracker:
 
     def feed(self, t, line):
         """Take one line from the cart. Returns what to show on screen."""
+        if line.startswith("trace"):
+            return self.trace_line(t, line)
         m = STATUS.search(line)
         if not m:
             if line.startswith("2068 on:") and self.current is None:
@@ -151,6 +176,19 @@ class Tracker:
             out.append("")
             self.current = None
         return out
+
+
+    def trace_line(self, t, line):
+        """A diagnostic build prints its trace 3 s after power-up: it belongs to that power-up."""
+        s = self.current or (self.sessions[-1] if self.sessions else None)
+        m = TRACE.match(line)
+        if s is not None and m:
+            s.trace.append((int(m.group(2)), m.group(3), m.group(4).upper(), m.group(5).upper(), m.group(6)))
+            return []                    # in the log and the summary, not on screen
+        if s is not None and line.startswith("trace:"):
+            s.trace_header = line
+            s.trace = []
+        return [clock(t) + "  >> " + line]
 
 
 def find_port():

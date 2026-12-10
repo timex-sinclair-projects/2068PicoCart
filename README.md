@@ -87,6 +87,12 @@ Optionally, you can compile a fallback image into the firmware. The cart serves 
 cmake -S firmware/romemu -B firmware/romemu/build -DROM_IMAGE="path/to/cart.dck"
 ```
 
+Two diagnostic options help when a cart misbehaves in someone else's 2068. Both are off in releases, and with both off the firmware builds exactly as before. `BUS_HOLD_MS` keeps the bus buffer off for that many milliseconds after each power-up, so the cart watches the bus without driving it. `BUS_TRACE=1` records the first 1,024 dock cycles after each power-up and prints them over USB serial 3 s later. Each record has the time, address, data, M1/RFSH/IORQ/EXROM, and whether the bus was held off. [`firmware/tools/telemetry.py`](firmware/tools/telemetry.py) logs and summarises the trace, and it runs on a Raspberry Pi or a Mac:
+
+```bash
+cmake -S firmware/romemu -B firmware/romemu/build -DBUS_HOLD_MS=1000 -DBUS_TRACE=1 -DPICOCART_VERSION=v1.0.0-diag
+```
+
 ### Flash layout
 
 | Offset | Use |

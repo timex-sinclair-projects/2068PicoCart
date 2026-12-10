@@ -61,6 +61,25 @@ enum {
 #define MENU_MAX 100
 #define MAILBOX 0xbfff
 
+// Diagnostics, set from CMake (both 0 in releases). See CMakeLists.txt.
+#ifndef BUS_HOLD_MS
+#define BUS_HOLD_MS 0
+#endif
+#ifndef BUS_TRACE
+#define BUS_TRACE 0
+#endif
+#define TRACE_LEN 1024                                // dock cycles recorded per power-up
+#define TRACE_DUMP_MS 3000                            // printed this long after power-up
+#define TRACE_LINES_PER_MS 4                          // keeps the USB buffer from overflowing
+
+#if BUS_TRACE
+// One dock cycle as core 1 first saw it: time since the image was installed, the whole of
+// GPIO0-31 (address, MD, control lines), the byte served or written, and whether BUS_OFF
+// was high (the buffer held off, so nothing reached the 2068).
+typedef struct { uint32_t us; uint32_t gpio; uint8_t data; uint8_t held; } trace_entry_t;
+static trace_entry_t trace[TRACE_LEN];
+#endif
+
 static uint8_t image[65536];                          // SRAM copy core 1 serves
 static volatile uint8_t ram_chunks;
 static volatile uint32_t n_reads, n_writes, last_addr;
@@ -83,6 +102,9 @@ static void __not_in_flash_func(bus_core)(void) {
     save_and_disable_interrupts();
     const uint8_t ram = ram_chunks;
     uint32_t reads = 0, writes = 0;
+#if BUS_TRACE
+    const uint32_t t0 = timer_hw->timerawl;
+#endif
     for (;;) {
         uint32_t g = sio_hw->gpio_in;
         if (!(g & (M_ROSCS | M_MREQ | M_RD))) {                       // dock read
@@ -90,6 +112,15 @@ static void __not_in_flash_func(bus_core)(void) {
             sio_hw->gpio_clr = M_MD;
             sio_hw->gpio_set = (uint32_t)image[a] << PIN_MD0;
             sio_hw->gpio_oe_set = M_MD;
+#if BUS_TRACE
+            uint32_t n = reads + writes;                              // after the byte is out
+            if (n < TRACE_LEN) {
+                trace[n].us = timer_hw->timerawl - t0;
+                trace[n].gpio = g;
+                trace[n].data = image[a];
+                trace[n].held = sio_hw->gpio_hi_out & 1;              // GPIO32 = BUS_OFF
+            }
+#endif
             while (!(sio_hw->gpio_in & (M_RD | M_ROSCS))) { }
             sio_hw->gpio_oe_clr = M_MD;
             n_reads = ++reads; last_addr = a;
@@ -99,6 +130,15 @@ static void __not_in_flash_func(bus_core)(void) {
             uint8_t d = (sio_hw->gpio_in >> PIN_MD0) & 0xff;
             if (ram & (1u << (a >> 13))) image[a] = d;
             if (a == MAILBOX) mailbox = 0x100u | d;
+#if BUS_TRACE
+            uint32_t n = reads + writes;
+            if (n < TRACE_LEN) {
+                trace[n].us = timer_hw->timerawl - t0;
+                trace[n].gpio = g;
+                trace[n].data = d;
+                trace[n].held = sio_hw->gpio_hi_out & 1;
+            }
+#endif
             while (!(sio_hw->gpio_in & (M_WR | M_ROSCS))) { }
             n_writes = ++writes; last_addr = a;
         }
@@ -151,6 +191,35 @@ static float sense_volts(int adc_input) {
 }
 
 static uint32_t now_ms(void) { return to_ms_since_boot(get_absolute_time()); }
+
+#if BUS_TRACE
+// Print the dock cycles recorded since power-up, a few lines per call so USB keeps up.
+// Called each tick; `start` arms it for the power-up that has just happened.
+static void trace_dump(uint32_t t, bool start) {
+    static bool armed;
+    static uint32_t due, pos, count;
+    if (start) { armed = true; due = t + TRACE_DUMP_MS; pos = count = 0; return; }
+    if (!armed || (int32_t)(t - due) < 0) return;
+    if (pos == 0 && count == 0) {
+        uint32_t seen = n_reads + n_writes;
+        count = seen < TRACE_LEN ? seen : TRACE_LEN;
+        printf("trace: %lu dock cycles in the first %u ms after power-up (bus held off for %u ms); "
+               "showing %lu\n", (unsigned long)seen, TRACE_DUMP_MS, BUS_HOLD_MS, (unsigned long)count);
+        if (count == 0) { armed = false; printf("trace end\n"); return; }
+    }
+    for (int i = 0; i < TRACE_LINES_PER_MS && pos < count; i++, pos++) {
+        const trace_entry_t *e = &trace[pos];
+        uint32_t g = e->gpio;
+        bool write = !(g & M_WR) && (g & M_RD);
+        printf("trace %4lu +%8lu us %c %04lx %02x%s%s%s%s%s\n", (unsigned long)pos, (unsigned long)e->us,
+               write ? 'W' : 'R', (unsigned long)(g & 0xffff), e->data,
+               (g & (1u << 29)) ? "" : " M1", (g & (1u << 30)) ? "" : " RFSH",
+               (g & (1u << 28)) ? "" : " IORQ", (g & (1u << 31)) ? "" : " EXROM",
+               e->held ? " held" : "");
+    }
+    if (pos >= count) { armed = false; printf("trace end\n"); }
+}
+#endif
 
 // The 2068 has just powered up (steady +5 V, bus still off): choose what to serve.
 static void power_up(void) {
@@ -226,6 +295,7 @@ int main(void) {
     stdio_init_all();
 
     bool bus_on = false, powered = false;
+    uint32_t powered_ms = 0;
     int good = 0, menu_low = 0;
     bool menu_was_down = !gpio_get(PIN_MENU);
     uint32_t last_tick = now_ms(), next_print = last_tick + 1000, last_reads = 0, tick = 0;
@@ -242,10 +312,14 @@ int main(void) {
             powered = false; good = 0;
         } else if (dock > DOCK_ON_V && !powered && ++good >= 10) {
             powered = true;
+            powered_ms = t;
             power_up();
             menu_was_down = !gpio_get(PIN_MENU);      // a hold at power-up is not a press
+#if BUS_TRACE
+            trace_dump(t, true);
+#endif
         }
-        bool want_bus = powered && serving != SERVE_NONE;
+        bool want_bus = powered && serving != SERVE_NONE && t - powered_ms >= BUS_HOLD_MS;
         if (want_bus != bus_on) {
             gpio_put(PIN_BUS_OFF, !want_bus);
             bus_on = want_bus;
@@ -279,6 +353,10 @@ int main(void) {
                 printf("new cart waiting: switch the 2068 off and on\n");
             }
         }
+
+#if BUS_TRACE
+        trace_dump(t, false);
+#endif
 
         uint32_t r = n_reads;
         bool waiting = staged_pending || config_menu_next();

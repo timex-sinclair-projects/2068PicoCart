@@ -56,7 +56,16 @@ target_include_directories(romemu PRIVATE ${CMAKE_CURRENT_LIST_DIR} ${CMAKE_CURR
 # White LED (D4) brightness. Rev 0.1 boards have R15 = 100 R, far too bright: dim to 3%.
 # Boards with R15 = 3k3 (the current design) want 100: -DLED2_PERCENT=100
 set(LED2_PERCENT 3 CACHE STRING "white LED PWM duty, percent")
+# Diagnostics, off in releases:
+#   BUS_HOLD_MS: keep the bus buffer off for this long after each 2068 power-up. The cart still
+#                watches the bus, but can't drive it.
+#   BUS_TRACE=1: record the first dock cycles after each power-up and print them over USB serial
+#                3 s later (firmware/tools/telemetry.py logs them).
+set(BUS_HOLD_MS 0 CACHE STRING "ms to keep the bus off after each 2068 power-up (diagnostic)")
+set(BUS_TRACE 0 CACHE STRING "1 to record and print the first dock cycles after power-up (diagnostic)")
 target_compile_definitions(romemu PRIVATE
+    BUS_HOLD_MS=${BUS_HOLD_MS}
+    BUS_TRACE=${BUS_TRACE}
     PICO_STDIO_USB_ENABLE_RESET_VIA_VENDOR_INTERFACE=1
     PICO_STDIO_USB_RESET_INTERFACE_SUPPORT_MS_OS_20_DESCRIPTOR=0
     PICO_STDIO_USB_ENABLE_RESET_VIA_BAUD_RATE=1
