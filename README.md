@@ -135,3 +135,11 @@ The circuit and routing are otherwise the same as rev 0.1, so rev 0.2 should beh
 ## License
 
 The hardware is licensed under [CERN-OHL-P-2.0](hardware/LICENSE) and the firmware under [MIT](firmware/LICENSE). See [LICENSE.md](LICENSE.md) for details.
+
+## Optional loadable accelerator firmware
+
+The [accelerator source and build guide](accelerator/README.md) provides a
+separate ABI-2 firmware target, paired `.dck`/`.apc` loading, Z80 PUSH drawing,
+and native Pattern and Terrain Flight examples. Applications can replace their
+ARM code without reflashing the runtime. The normal `firmware/romemu` build
+and web installer continue to use the stock cartridge firmware.
