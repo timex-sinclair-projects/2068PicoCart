@@ -6,9 +6,9 @@ on:
   push:
     branches: [main]
     tags: ['v*']
-    paths: ['firmware/**', 'installer/**', '.github/workflows/firmware.yml']
+    paths: ['firmware/**', 'installer/**', 'host/**', 'modules/**', 'tools/**', 'tests/**', '.github/workflows/firmware.yml']
   pull_request:
-    paths: ['firmware/**', 'installer/**', '.github/workflows/firmware.yml']
+    paths: ['firmware/**', 'installer/**', 'host/**', 'modules/**', 'tools/**', 'tests/**', '.github/workflows/firmware.yml']
   workflow_dispatch:
 
 permissions:
@@ -29,13 +29,21 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends cmake ninja-build gcc-arm-none-eabi \
-            libnewlib-arm-none-eabi libstdc++-arm-none-eabi-newlib build-essential pkg-config libusb-1.0-0-dev
+            libnewlib-arm-none-eabi libstdc++-arm-none-eabi-newlib build-essential pkg-config libusb-1.0-0-dev pasmo
 
       - name: Pico SDK
         run: |
           git clone --depth 1 -b "$PICO_SDK_VERSION" https://github.com/raspberrypi/pico-sdk.git "$RUNNER_TEMP/pico-sdk"
           git -C "$RUNNER_TEMP/pico-sdk" submodule update --init --depth 1 lib/tinyusb
           echo "PICO_SDK_PATH=$RUNNER_TEMP/pico-sdk" >> "$GITHUB_ENV"
+
+      - name: Accelerator clients, examples and native regression tests
+        env:
+          PASMO: pasmo
+        run: |
+          bash tools/build_loaders.sh
+          bash tools/build_examples.sh
+          bash tests/run.sh
 
       - name: Version
         run: |

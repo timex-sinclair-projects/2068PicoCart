@@ -1,0 +1,50 @@
+Terrain Flight Mesh v0.9 - PicoCart experiment
+
+INSTALL (this version DOES require its new UF2):
+1. Switch the TS2068 off. Enter PicoCart RP2350 BOOTSEL mode.
+2. Copy picocart-terrain-mesh.uf2 to the BOOTSEL drive, not PICOCART.
+3. Once the normal PICOCART drive appears, copy BOTH
+   Terrain Flight Mesh.dck and Terrain Flight Mesh.apc to it and eject.
+4. Start the TS2068 with MENU held as usual. Choose Terrain Flight Mesh.
+
+Existing Terrain Flight Demo files remain usable for comparison.
+The mesh APC requires service capability 32 and is rejected by older
+firmware instead of silently running the old renderer.
+
+Controls: either TS2068 joystick; left/right bank, forward pitch down,
+back pitch up, fire throttle. O/P bank, Q/A pitch, Space throttle, H exit.
+
+The HUD shows R total render milliseconds, B mesh generation and
+rasterization, E edge pass (zero for mesh), F ECM color fitting.
+Please compare R/B/F against the previous ray-traced R1703/B1168/E474/F60.
+Copying to TS2068 memory is additional to R.
+
+DISPLAY AND RENDERER:
+256x192 single-pixel triangle coverage and depth testing. Land interiors
+retain the original 128x96 color sampling and dithering; this is NOT the
+64x48 Fast preset. Terrain heights and lighting are generated at vertices;
+lighting, height and slope are perspective-correctly interpolated across
+triangles. Near-plane clipping allows banking, climbing and diving.
+Mesh spacing increases with distance, so distant terrain approximates the
+original procedural surface. The flight dynamics/joystick code is unchanged.
+
+PERFORMANCE:
+Seven desktop poses took 0.030 seconds total with mesh versus 0.188 seconds
+with ray tracing, about 6x faster. These are desktop measurements, not
+predictions of RP2350 fps. Hardware speed is awaiting your measurement.
+The same 12288-byte ECM transfer is still required per frame.
+
+EMULATOR:
+The local emulator at http://127.0.0.1:8068 now defaults to Triangle mesh.
+Refresh the browser. Ray marchers remain selectable. Mesh hardware timing
+is explicitly uncalibrated and previews at desktop speed; the ray-march
+hardware timing profile is not reused for this different algorithm.
+
+VALIDATION:
+Seven poses, banking both ways, climb/dive, near terrain, alternate heading;
+depth-order independence, near clipping, ASAN/UBSAN, real TS2068 ROM boot,
+exact ECM transfer, H exit, typed accelerator capability and DCK binding.
+PicoCart firmware BSS: 480900 bytes, with approximately 50 KB SRAM left
+before linker/runtime reservations. Firmware was built, not flashed here.
+
+The comparison PNG shows ray tracing on the left and mesh on the right.
