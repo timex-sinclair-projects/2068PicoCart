@@ -50,6 +50,7 @@ are examples, not replacements for arbitrary existing cartridges.
 ## Design and further reading
 
 - [ABI-2 execution contract](accelerator-v2.md)
+- [Shared ARM, mailbox and PUSH display services](accelerator-services.md)
 - [Package format](accelerator-format.md)
 - [Writing native modules](writing-accelerator-modules.md)
 - [Architecture and hardware coexistence](accelerator-scheme.md)

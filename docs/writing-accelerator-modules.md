@@ -24,6 +24,14 @@ The sections below turn this request/result model into a working module and then
 
 ## Choose the host client
 
+See [shared accelerator services](accelerator-services.md) for the complete
+C service inventory, display formats, PUSH configuration and publication
+ownership. The firmware's display compiler is reusable across applications;
+modules supply frame data rather than embedding their own compiler. The
+[TS2068 skill library](https://github.com/jon0x0/AISkill_TS2068) includes a
+portable [accelerator development skill](https://github.com/jon0x0/AISkill_TS2068/blob/main/skills/ts2068-accelerator-development/SKILL.md)
+with bundled programming and service references.
+
 For a graphics module, start with the reusable Terrain/Pattern client. It handles keys, joystick, requests, palette updates, display copying and exit. Your module only needs to produce the expected ECM image and palette.
 
 For a custom application, supply your own Z80 bridge. It can send application packets and use the output buffer for binary results, or request the generic firmware to compile an image into Z80 PUSH code. The native module returns bytes in a buffer; it does not itself gain a pointer into the live cartridge image. The adapter publishes those bytes or generates the executable stream. Arbitrary module-generated executable output would require a matching adapter/client contract; it is not a separate existing mailbox command.
@@ -151,6 +159,6 @@ For pipelining: after the first publish, request 9, draw the current stable stre
 
 Modules must return promptly and stay within their buffers. Do not reconfigure interrupts, USB, GPIO, PIO, DMA, flash, the second core or bus service. There is no sandbox, native execution timeout or fault recovery; checksum validation is not authentication. Break long algorithms into bounded requests and retain progress in BSS. The runtime cannot service core-0 housekeeping while your entry is running.
 
-Start by building and running Pattern, then your module. Check initialization, repeated calls, palette updates, malformed requests, packet bounds and exit/re-entry. The source includes `tests/test_loadable_runtime.py` (actual ARM activation and module switching) and `tests/test_compiled_transfer.js` (actual generated Z80 output). A desktop C preview alone does not establish ARM correctness or board timing. Measure physical bus reliability and sustained USB responsiveness before claiming hardware support or a frame rate.
+Start by building and running Pattern, then your module. Check initialization, repeated calls, palette updates, malformed requests, packet bounds and exit/re-entry. Run `tests/run.sh` for native loader, mailbox and compiler checks, then `tests/test_compiled_transfer.js` with the separate TSRun dependency for actual generated Z80 output. The development workspace additionally has `tests/test_loadable_runtime.py` for actual ARM activation/module switching; that external emulator environment is not bundled in this contribution. A desktop C preview alone does not establish ARM correctness or board timing. Measure physical bus reliability and sustained USB responsiveness before claiming hardware support or a frame rate.
 
 Megabank can execute the same compatible MBN2 payload inside an AMB wrapper, but its present register adapter does not expose PicoCart command 12/13 packets or mapped PUSH execution. APV remains reserved. Port both the host protocol and required adapter features when changing boards; do not simply rename files.

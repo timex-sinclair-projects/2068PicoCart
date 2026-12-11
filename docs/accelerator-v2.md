@@ -3,15 +3,20 @@
 For release/PR scope and board coexistence, see [accelerator-scheme.md](accelerator-scheme.md). See [accelerator-examples.md](accelerator-examples.md) for Terrain and VU-3D walkthroughs.
 
 
-The flight application is now entirely in the accelerator file. `modules/terrain_flight/` contains physics, terrain generation, triangle rasterization, shading, dithering, ECM fitting, palette and profiling HUD. Neither hardware firmware links these sources. The runtime supplies only memory operations, a microsecond clock and standard single-precision math functions. It has no terrain, flight or renderer callback.
+The flight application is now entirely in the accelerator file. `modules/terrain_flight/` contains physics, terrain generation, triangle rasterization, shading, dithering, ECM fitting, palette and profiling HUD. The firmware does not link these application sources. The native C service table supplies memory operations, a microsecond clock and standard single-precision math functions. The PicoCart adapter additionally supplies the shared PUSH display compiler through the mailbox; it has no terrain, flight or application-renderer callback.
 
 Install `picocart-runtime-v2.uf2` once through BOOTSEL. Copy `Terrain Flight Demo.dck` and `Terrain Flight Demo.apc` together to PICOCART and choose the DCK from the menu. Later compatible flight edits require replacing the APC only. The DCK is a reusable input/display client; a changed client or protocol may still require updating the DCK. Hardware driver/ABI changes may require a new UF2. ABI-1 flight wrappers are intentionally rejected by this runtime.
 
 The full-resolution Fast mesh is the default. Detail uses a denser mesh at the same display resolution. The pattern example is an unrelated native algorithm, with initialized data, persistent BSS and a changing palette. It uses the same runtime and DCK client.
 
-Build everything with `wsl bash tools/build_v2.sh`. Build only flight modules with `tools/build_flight_v2.sh QUALITY PREFIX`, then `tools/module_v2.py PREFIX.elf PREFIX.mbp` and `tools/algorithm.py wrap` for the target. `tools/build_module_v2.sh SOURCE PREFIX` builds a simple self-contained module. Programs needing generic math/memory wrappers can link `modules/module_v2_support.c` as the flight build does.
+Use the [mainline build guide](accelerator-build.md) to build the firmware, Z80 clients and examples. Build only flight modules with `tools/build_flight_v2.sh QUALITY PREFIX`, then `tools/module_v2.py PREFIX.elf PREFIX.mbp` and `tools/algorithm.py wrap` for the target. `tools/build_module_v2.sh SOURCE PREFIX` builds a simple self-contained module. Programs needing generic math/memory wrappers can link `modules/module_v2_support.c` as the flight build does.
 
 ## Entry and services
+
+The [shared service reference](accelerator-services.md) covers the C service
+table and the PicoCart mailbox/display services separately. The PUSH compiler
+is shared firmware in the mainline proposal; it is not an application module
+or a function in `ac_services`.
 
 `firmware/accelerator_v2.h` is the authoritative C contract. Build Cortex-M33 Thumb, FPv5 single precision, softfp calling convention, with `-mword-relocations`. Link at zero using `tools/modules/module_v2.ld`, retaining relocations with `--emit-relocs`. Entry must be named `entry` and reside in `.text.entry`.
 
