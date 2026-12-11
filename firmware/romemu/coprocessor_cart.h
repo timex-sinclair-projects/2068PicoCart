@@ -1,7 +1,7 @@
 #pragma once
 #include <stdbool.h>
 #include <stdint.h>
-/* Core 0 only. The stock core-1 memory-serving path is unchanged. */
+/* Accelerator processing runs on core 0; core 1 serves cartridge memory. */
 void pc_bind(uint8_t *image,bool coprocessor_cart,const char *cart_name);
 void pc_poll(void);
 bool pc_started(void);

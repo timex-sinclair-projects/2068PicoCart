@@ -54,4 +54,4 @@ Keep command semantics and call arguments independent of transport. Add negotiat
 
 ## Target-specific files and reusable loading
 
-Current accelerator files use `.apc`, `.amb` and reserved `.apv` families; see [accelerator-format.md](accelerator-format.md). The controller checks target, capability requirements and envelope checksum before activating a payload. The general `.amb` uploader streams the full file. Legacy raw `.mbp` uploads remain accepted. PicoCart has an additional mapped-memory transport and paired `.dck`/`.apc` storage workflow, described in [accelerators.md](../README.md).
+Current accelerator files use `.apc`, `.amb` and reserved `.apv` families; see [accelerator-format.md](accelerator-format.md). The controller checks target, capability requirements and envelope checksum before activating a payload. The general `.amb` uploader streams the full file. Legacy raw `.mbp` uploads remain accepted. PicoCart has an additional mapped-memory transport and paired `.dck`/`.apc` storage workflow, described in [accelerators.md](accelerator-build.md).

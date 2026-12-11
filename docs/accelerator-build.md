@@ -1,6 +1,6 @@
 # Loadable PicoCart accelerator (ABI 2)
 
-This optional firmware uses the RP2350 as a coprocessor while the Z80 retains
+The mainline cartridge firmware uses the RP2350 as a coprocessor while the Z80 retains
 control of the TS2068. Native ARM applications are loaded from `.apc` files,
 paired by name and cartridge hash with their `.dck` clients. The runtime
 validates module headers, checksums, memory requirements and relocations,
@@ -9,12 +9,14 @@ trusted native code, not sandboxed programs. Only install modules you trust.
 
 The runtime contains no resident terrain renderer. Pattern and Terrain Flight
 are examples of changing ARM applications without another firmware flash.
-The optional target is separate from `../firmware/romemu`; stock releases,
-hardware files and the browser installer are unaffected.
+The normal `firmware/romemu` target includes the runtime and display compiler.
+The existing release workflow and browser installer build and distribute this
+combined firmware. It defaults to no built-in cartridge; ordinary cartridges
+do not activate the accelerator mailbox or load native modules.
 
 ## Build
 
-Run from this `accelerator/` directory on Linux or WSL. Install Python 3.9+,
+Run from the repository root on Linux or WSL. Install Python 3.9+,
 Arm GNU Embedded GCC, CMake, native GCC, and Pasmo. Obtain Pico SDK with its
 submodules separately. The tested SDK revision is
 `a1438dff1d38bd9c65dbd693f0e5db4b9ae91779`.
@@ -30,8 +32,7 @@ bash tests/run.sh
 ```
 
 `CMAKE` can override the CMake executable. sjasmplus is optional; the upstream
-menu binary is included as a fallback. The board header comes from the
-repository's existing `firmware/boards` directory. No adjacent Megabank or
+menu binary is included as a fallback. The board header comes from `firmware/boards`. No adjacent Megabank or
 TSRun checkout is required for these build and native test commands.
 
 The output `build/picocart-runtime-v2.1.uf2` is for PicoCart only. Install it
@@ -48,11 +49,19 @@ are examples, not replacements for arbitrary existing cartridges.
 
 ## Design and further reading
 
-- [ABI-2 execution contract](docs/accelerator-v2.md)
-- [Package format](docs/accelerator-format.md)
-- [Writing native modules](docs/writing-accelerator-modules.md)
-- [Architecture and hardware coexistence](docs/accelerator-scheme.md)
-- [Background article: calculations, PUSH drawing and pipelining](docs/picocart-acceleration-article.md)
+- [ABI-2 execution contract](accelerator-v2.md)
+- [Package format](accelerator-format.md)
+- [Writing native modules](writing-accelerator-modules.md)
+- [Architecture and hardware coexistence](accelerator-scheme.md)
+- [Background article: calculations, PUSH drawing and pipelining](picocart-acceleration-article.md)
+
+The shared display compiler is part of `firmware/romemu`, alongside the
+module loader and mailbox adapter. It is available to any accelerator-aware
+cartridge, independently of the example modules. It is not a Terrain or VU-3D
+renderer. Through mailbox command 11, a client selects two-plane ECM or a
+single bitmap, a vertical clip range, and its HOME stack-restoration address.
+The runtime compiles its module's frame output when presenting that frame.
+There is no separate arbitrary-buffer or general Z80-code compilation API.
 
 The adapter exchanges commands through DOCK memory. It can compile completed
 frames into Z80 PUSH instruction streams that execute directly from cartridge
@@ -76,5 +85,5 @@ rates. Hardware bus timing, display synchronization and sustained throughput
 still need upstream confirmation. The author reports successful hardware use;
 this PR's reproducible validation is recorded in its description.
 
-Preserve `LICENSE`, `NOTICE.txt` and `firmware/picocart/LICENSE`. Original
+Preserve `ACCELERATOR-LICENSE`, `ACCELERATOR-NOTICE.txt` and `firmware/LICENSE`. Original
 VU-3D and Timex ROMs are not included or licensed by this contribution.

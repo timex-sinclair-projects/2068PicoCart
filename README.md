@@ -136,10 +136,12 @@ The circuit and routing are otherwise the same as rev 0.1, so rev 0.2 should beh
 
 The hardware is licensed under [CERN-OHL-P-2.0](hardware/LICENSE) and the firmware under [MIT](firmware/LICENSE). See [LICENSE.md](LICENSE.md) for details.
 
-## Optional loadable accelerator firmware
+## Loadable accelerator support
 
-The [accelerator source and build guide](accelerator/README.md) provides a
-separate ABI-2 firmware target, paired `.dck`/`.apc` loading, Z80 PUSH drawing,
-and native Pattern and Terrain Flight examples. Applications can replace their
-ARM code without reflashing the runtime. The normal `firmware/romemu` build
-and web installer continue to use the stock cartridge firmware.
+The cartridge firmware includes an ABI-2 accelerator runtime and shared Z80
+PUSH display compiler. Ordinary cartridges use the existing ROM/RAM service;
+accelerator-aware cartridges opt in and load paired `.apc` ARM modules.
+Applications can replace their native module without reflashing firmware.
+See the [accelerator build guide](docs/accelerator-build.md),
+[module programming guide](docs/writing-accelerator-modules.md) and
+[background article](docs/picocart-acceleration-article.md).

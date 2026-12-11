@@ -6,7 +6,7 @@
 #include <assert.h>
 static uint8_t image[65536];static volatile uint8_t *memory=image;
 static bool frame_published;static uint16_t compiled_sp_addr;
-#include "../firmware/picocart/compiled_frame.inc"
+#include "../firmware/romemu/compiled_frame.inc"
 static void save(const char *name,const uint8_t *frame){
  char p[128];snprintf(p,sizeof p,"build/compiled-%s.bin",name);FILE*f=fopen(p,"wb");assert(f);fwrite(image,1,65536,f);fclose(f);
  snprintf(p,sizeof p,"build/compiled-%s.frame",name);f=fopen(p,"wb");assert(f);fwrite(frame,1,12288,f);fclose(f);

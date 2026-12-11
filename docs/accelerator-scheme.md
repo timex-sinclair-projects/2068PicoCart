@@ -66,7 +66,7 @@ Include source/build requirements, target-specific installation instructions, ar
 
 - Shared execution: `firmware/coprocessor.c`, `firmware/accelerator_v2.h`, `firmware/module_v2_format.h`.
 - Containers and tools: `firmware/accelerator_format.h`, `tools/module_v2.py`, `tools/algorithm.py`.
-- PicoCart adapter: `firmware/picocart/main.c`, `coprocessor_cart.c`, `algorithm_store.c` in that directory.
+- PicoCart adapter: `firmware/romemu/main.c`, `coprocessor_cart.c`, `algorithm_store.c` in that directory.
 - Megabank adapter: `firmware/main.c`; register details in [protocol.md](protocol.md).
 - Applications: `modules/terrain_flight/`, `modules/pattern_v2.c`, `modules/vu3d_accel.c`, `host/vu3d_accel.asm`.
 

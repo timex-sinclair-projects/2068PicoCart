@@ -20,6 +20,7 @@
 // LEDs: red = cart on the bus; white = flickers with dock reads. Both blink together while
 // something waits for the next power-up (a cart copied over USB, or the menu).
 
+#include "coprocessor_cart.h"
 #include <stdio.h>
 #include <string.h>
 #include "pico/stdlib.h"
@@ -67,8 +68,12 @@ static volatile uint32_t n_reads, n_writes, last_addr;
 static volatile uint32_t mailbox;                     // 0x100 | byte when the 2068 writes $BFFF
 
 static cart_image_t cart;                             // the current cart, as loaded
-static cart_image_t staged;                           // a cart copied over USB, for the next power-up
-static cart_image_t menu;                             // the menu, with the directory filled in
+/* Both are transient: staged is committed to cart before build_menu; the
+ * menu is copied into image before service starts. No live bus reads use
+ * this workspace, so a USB staging scan may reuse it while MENU is shown. */
+static union {cart_image_t staged_image;cart_image_t menu_image;} workspace;
+#define staged (workspace.staged_image)
+#define menu (workspace.menu_image)
 static char menu_names[MENU_MAX][64];
 static int menu_count;
 static bool staged_pending;
@@ -81,14 +86,14 @@ static uint8_t image_chunks;
 
 static void __not_in_flash_func(bus_core)(void) {
     save_and_disable_interrupts();
-    const uint8_t ram = ram_chunks;
+    // RAM policy can enable the upload window after the client handshake.
     uint32_t reads = 0, writes = 0;
     for (;;) {
         uint32_t g = sio_hw->gpio_in;
         if (!(g & (M_ROSCS | M_MREQ | M_RD))) {                       // dock read
             uint32_t a = g & 0xffff;
             sio_hw->gpio_clr = M_MD;
-            sio_hw->gpio_set = (uint32_t)image[a] << PIN_MD0;
+            sio_hw->gpio_set = (uint32_t)((volatile uint8_t *)image)[a] << PIN_MD0;
             sio_hw->gpio_oe_set = M_MD;
             while (!(sio_hw->gpio_in & (M_RD | M_ROSCS))) { }
             sio_hw->gpio_oe_clr = M_MD;
@@ -97,7 +102,7 @@ static void __not_in_flash_func(bus_core)(void) {
             uint32_t a = g & 0xffff;
             for (volatile int i = 0; i < 4; i++) { }                // let the buffer settle
             uint8_t d = (sio_hw->gpio_in >> PIN_MD0) & 0xff;
-            if (ram & (1u << (a >> 13))) image[a] = d;
+            if (ram_chunks & (1u << (a >> 13))) ((volatile uint8_t *)image)[a] = d;
             if (a == MAILBOX) mailbox = 0x100u | d;
             while (!(sio_hw->gpio_in & (M_WR | M_ROSCS))) { }
             n_writes = ++writes; last_addr = a;
@@ -115,6 +120,7 @@ static void install(const cart_image_t *img, enum serving what) {
     memcpy(image, img->data, sizeof image);
     image_chunks = img->chunks;
     ram_chunks = img->ram;
+    pc_bind(image,memcmp(img->data+0xb1f0,"MBPC",4)==0 && (img->ram&0x20),img->name);
     strncpy(image_name, img->name, sizeof image_name - 1);
     mailbox = 0;
     multicore_launch_core1(bus_core);
@@ -218,10 +224,11 @@ int main(void) {
         memcpy(cart.data, rom_image_flash, sizeof cart.data);
         cart.chunks = ROM_IMAGE_CHUNKS;
         cart.ram = ROM_IMAGE_RAM;
-        strcpy(cart.name, ROM_IMAGE_NAME " (built in)");
+        strcpy(cart.name, ROM_IMAGE_NAME);
     }
     uint32_t boot_us = time_us_32() - t0;
 
+    pc_store_request();
     tusb_init();                                      // USB: serial (stdio) + the cart drive
     stdio_init_all();
 
@@ -274,6 +281,7 @@ int main(void) {
         if (disk_changed && (disk_ejected || t - disk_last_write_ms > RESCAN_IDLE_MS)) {
             disk_changed = false;
             flashdisk_flush();
+            pc_store_request();
             if (loader_scan(&staged, false)) {
                 staged_pending = true;
                 printf("new cart waiting: switch the 2068 off and on\n");
@@ -295,6 +303,9 @@ int main(void) {
                    (unsigned long)n_writes, (unsigned long)last_addr, (unsigned long)boot_us);
             last_reads = r;
         }
+        pc_poll();
+        if(pc_started())ram_chunks|=0x30;
+        if(pc_take_detach()){gpio_put(PIN_BUS_OFF,1);serving=SERVE_NONE;bus_on=false;}
         tick++;
     }
 }
