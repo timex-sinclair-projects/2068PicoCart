@@ -1,6 +1,7 @@
 cmake_minimum_required(VERSION 3.13)
 
-set(PICO_BOARD picocart)
+# picocart: rev 0.1/0.2 (RP2354B, 2 MB flash). picocart_rev03: rev 0.3 (RP2350B, 16 MB flash, 16 MB PSRAM)
+set(PICO_BOARD picocart CACHE STRING "board header in ../boards")
 set(PICO_BOARD_HEADER_DIRS ${CMAKE_CURRENT_LIST_DIR}/../boards)
 set(PICO_PLATFORM rp2350-arm-s)
 

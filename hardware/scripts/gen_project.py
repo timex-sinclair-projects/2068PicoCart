@@ -19,7 +19,7 @@ from geometry import PIN_NAMES, REV, fingers
 HERE = os.path.dirname(os.path.abspath(__file__))
 HW = os.path.dirname(HERE)
 NAME = "picocart"
-SHEETS = [("dock.kicad_sch", "Dock Interface"), ("mcu.kicad_sch", "RP2354B Core"), ("power.kicad_sch", "Power, USB, Controls")]
+SHEETS = [("dock.kicad_sch", "Dock Interface"), ("mcu.kicad_sch", "RP2350B Core"), ("power.kicad_sch", "Power, USB, Controls")]
 TSPICO_PRO = os.path.expanduser("~/Documents/github/tspico-hardware/hardware/tspico-v3.kicad_pro")
 
 

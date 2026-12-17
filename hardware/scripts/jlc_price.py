@@ -1,13 +1,16 @@
 #!/usr/bin/env python3
 """Price the JLCPCB BOM against JLCPCB's parts catalog (public search API).
 
-  python3 scripts/jlc_price.py [--boards 10] [--bom fab/jlcpcb/picocart-bom.csv]
+  python3 scripts/jlc_price.py [--boards 10] [--bom fab/rev0.3/jlcpcb/picocart-bom.csv]
+  (defaults to the current revision, REV in geometry.py)
 
 Prints per line: library type (basic / preferred / extended), stock, unit price
 at the order quantity, line cost per board, and the extended-part loading fee.
 Also usable as a module: search(keyword, ...) and lookup(code).
 """
 import argparse, csv, json, os, re, sys, time, urllib.request
+
+from geometry import REV
 
 API = "https://jlcpcb.com/api/overseas-pcb-order/v1/shoppingCart/smtGood/selectSmtComponentList"
 EXT_FEE = 3.0          # USD loading fee per extended part number (waived for preferred parts)
@@ -66,7 +69,7 @@ def fee(part):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--boards", type=int, default=10)
-    ap.add_argument("--bom", default=os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "fab", "jlcpcb", "picocart-bom.csv"))
+    ap.add_argument("--bom", default=os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "fab", f"rev{REV}", "jlcpcb", "picocart-bom.csv"))
     ap.add_argument("--json", default="")
     a = ap.parse_args()
     lines = []

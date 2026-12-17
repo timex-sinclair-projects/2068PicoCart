@@ -1,6 +1,7 @@
 cmake_minimum_required(VERSION 3.13)
 
-set(PICO_BOARD picocart)
+# picocart: rev 0.1/0.2 (RP2354B, 2 MB flash). picocart_rev03: rev 0.3 (RP2350B, 16 MB flash, 16 MB PSRAM)
+set(PICO_BOARD picocart CACHE STRING "board header in ../boards")
 set(PICO_BOARD_HEADER_DIRS ${CMAKE_CURRENT_LIST_DIR}/../boards)
 set(PICO_PLATFORM rp2350-arm-s)
 
@@ -50,7 +51,7 @@ add_custom_target(icon_files DEPENDS ${ICON_HEADERS})
 # FatFs (read side of the cart drive) as bundled with TinyUSB
 set(FATFS_DIR ${PICO_SDK_PATH}/lib/tinyusb/lib/fatfs/source)
 
-add_executable(romemu main.c config.c flashdisk.c icon.c loader.c usb_descriptors.c ${FATFS_DIR}/ff.c ${FATFS_DIR}/ffunicode.c)
+add_executable(romemu main.c config.c flashdisk.c icon.c loader.c psram.c usb_descriptors.c ${FATFS_DIR}/ff.c ${FATFS_DIR}/ffunicode.c)
 add_dependencies(romemu rom_image menu_image icon_files)
 target_include_directories(romemu PRIVATE ${CMAKE_CURRENT_LIST_DIR} ${CMAKE_CURRENT_BINARY_DIR} ${FATFS_DIR})
 # White LED (D4) brightness. Rev 0.1 boards have R15 = 100 R, far too bright: dim to 3%.

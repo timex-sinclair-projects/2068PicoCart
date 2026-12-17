@@ -1,12 +1,15 @@
 #!/usr/bin/env python3
 """Silkscreen pass (run with KiCad's Python, any time after gen_layout.py; routing is not touched).
 
-  * every reference designator: 0.8 x 0.8 mm, 0.15 mm stroke (JLCPCB prints this cleanly)
+  * only the designators worth having on the bench (KEEP: the ICs and connectors, the test pads,
+    hand-fitted R10, polarised L1, R15 which differs by revision); the passives' stay on F.Fab
+  * each designator: 0.8 x 0.8 mm, 0.15 mm stroke (JLCPCB prints this cleanly)
   * each one is moved to the first spot around its part that touches no pad, no other
     silkscreen, no other part's body and stays 0.6 mm inside the board; big parts may
     fall back to the middle of their own body; if nothing fits the designator is
     hidden on silk (it stays on F.Fab for the assembly drawing)
   * the buttons are labelled MENU (SW1) and BOOT (SW2), next to each button
+  * the top carries the name (NAME_TEXT) in the clear spot nearest the middle, as large as fits
   * the underside carries the name and revision, as low on the body as it fits clear of vias and pads
   * silkscreen graphics that cross or hug the board edge (connector and antenna
     outlines) are removed
@@ -23,6 +26,9 @@ BODY_H = 35.66        # geometry.BODY_H: the tongue below carries no silk
 LABEL = 0.8           # button labels: designator size, so BOOT fits between SW2 and R11
 REV_TEXT = f"2068 PicoCart rev {REV}"   # on the underside, so boards can be told apart (R15 differs)
 LABELS = {"SW2": "BOOT", "SW1": "MENU"}   # BOOT first: R11 under SW2 leaves it the least room
+NAME_TEXT = "2068 PicoCart"            # on top, in the biggest clear space that takes it
+KEEP = {"U1", "U2", "U3", "U4", "U5", "U6", "U7", "J2", "Y1", "L1", "R10", "R15",
+        "TP1", "TP2", "TP3", "TP4", "TP5", "TP6"}
 
 
 def box(bb, grow=0.0):
@@ -37,6 +43,13 @@ def main():
     b = pcbnew.LoadBoard(PCB)
     ebb = b.GetBoardEdgesBoundingBox()
     W = T(ebb.GetRight())
+    edge_poly = pcbnew.SHAPE_POLY_SET()
+    b.GetBoardPolygonOutlines(edge_poly, False)
+
+    def on_board(bx):
+        """bx and an EDGE margin round it lie inside the outline (the shell-key notches included)."""
+        return all(edge_poly.Contains(pcbnew.VECTOR2I(MM(x), MM(y)))
+                   for x in (bx[0] - EDGE, (bx[0] + bx[2]) / 2, bx[2] + EDGE) for y in (bx[1] - EDGE, (bx[1] + bx[3]) / 2, bx[3] + EDGE))
     fps = list(b.GetFootprints())
     pads, silk, bodies = [], [], {}
     doomed = []
@@ -123,7 +136,7 @@ def main():
             cands += [(cx, cy_, 0, True), (cx, cy_, 90, True)]
         for px, py, ang, inside in cands:
             tb = ink(px, py, ang)
-            if tb[0] < EDGE or tb[1] < EDGE or tb[2] > W - EDGE or tb[3] > BODY_H - EDGE:
+            if tb[0] < EDGE or tb[1] < EDGE or tb[2] > W - EDGE or tb[3] > BODY_H - EDGE or not on_board(tb):
                 continue
             if any(hit(tb, p) for p in pads):
                 continue
@@ -188,7 +201,7 @@ def main():
     # (ties in reading order, so a row or column of equal parts all get the same side)
     for f in sorted(fps, key=lambda f: (-round((bodies[f.GetReference()][2] - bodies[f.GetReference()][0]) * (bodies[f.GetReference()][3] - bodies[f.GetReference()][1]), 1), bodies[f.GetReference()][0], bodies[f.GetReference()][1])):
         name = f.GetReference()
-        if name.startswith(("FID", "H")):
+        if name.startswith(("FID", "H")) or name not in KEEP:
             f.Reference().SetVisible(False)
             continue
         tb = try_place(f)
@@ -259,6 +272,45 @@ def main():
         if ok:
             b.Add(txt); placed[label] = tb; legends.append(label)
     print("group legends:", legends)
+
+    # the name on top, last: clear of pads, vias, part bodies, footprint silk and every label above
+    for d in list(b.GetDrawings()):
+        if isinstance(d, pcbnew.PCB_TEXT) and d.GetLayer() == pcbnew.F_SilkS and d.GetText() == NAME_TEXT:
+            b.Remove(d)
+    vias = []
+    for tr in b.GetTracks():
+        if tr.GetClass() == "PCB_VIA":
+            x, y, r = T(tr.GetPosition().x), T(tr.GetPosition().y), T(tr.GetWidth(pcbnew.F_Cu)) / 2 + 0.15
+            vias.append((x - r, y - r, x + r, y + r))
+    blocked = pads + vias + [s_ for _, s_ in silk] + [(o[0] - 0.4, o[1] - 0.4, o[2] + 0.4, o[3] + 0.4) for o in placed.values()] + list(bodies.values())
+    name_at = None
+    for size in (1.6, 1.4, 1.2, 1.0):
+        nw, nh = len(NAME_TEXT) * size * 0.87 + 0.3, size + STROKE + 0.3
+        spots = []
+        for j in range(int(EDGE / 0.25), int((BODY_H - EDGE) / 0.25)):
+            for i in range(int(EDGE / 0.25), int((W - EDGE) / 0.25)):
+                cx, cy = i * 0.25, j * 0.25
+                bx = (cx - nw / 2, cy - nh / 2, cx + nw / 2, cy + nh / 2)
+                if bx[0] < EDGE or bx[1] < EDGE or bx[2] > W - EDGE or bx[3] > BODY_H - EDGE:
+                    continue
+                if not all(inside(x, y) for x in (bx[0] - EDGE, bx[2] + EDGE) for y in (bx[1] - EDGE, bx[3] + EDGE)):
+                    continue
+                if any(hit(bx, o) for o in blocked):
+                    continue
+                spots.append((abs(cx - W / 2) + abs(cy - BODY_H / 2), cx, cy))
+        if spots:
+            _, cx, cy = min(spots); name_at = (cx, cy, size)
+            break
+    if not name_at:
+        sys.exit(f"no room for {NAME_TEXT!r} on top")
+    cx, cy, size = name_at
+    txt = pcbnew.PCB_TEXT(b)
+    txt.SetText(NAME_TEXT); txt.SetLayer(pcbnew.F_SilkS)
+    txt.SetTextSize(pcbnew.VECTOR2I(MM(size), MM(size))); txt.SetTextThickness(MM(STROKE * size / SIZE if size > 1.0 else STROKE))
+    txt.SetHorizJustify(pcbnew.GR_TEXT_H_ALIGN_CENTER); txt.SetVertJustify(pcbnew.GR_TEXT_V_ALIGN_CENTER)
+    txt.SetPosition(pcbnew.VECTOR2I(MM(cx), MM(cy)))
+    b.Add(txt)
+    print(f"label {NAME_TEXT!r} on top at {cx:.2f}, {cy:.2f}, {size} mm")
     for f, g in doomed:                # last: pcbnew's item lists do not survive a Remove
         f.Remove(g)
     removed = len(doomed)
