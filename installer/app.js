@@ -48,8 +48,8 @@ async function loadManifest() {
         (date ? `<span>${date}</span>` : '') +
         `<span><a href="${manifest.url}">Release notes</a></span>`
     $('done-ver').textContent = manifest.version
-    $('downloads').innerHTML = Object.values(manifest.boards).map((b) =>
-        `<li><a href="firmware/${b.file}" download>${b.file}</a></li>`).join('')
+    $('downloads').innerHTML = Object.entries(manifest.boards).map(([id, b]) =>
+        `<li><a href="firmware/${b.file}" download>${b.file}</a> — ${id.replace('rev', 'rev ')} boards</li>`).join('')
 }
 
 async function getUf2() {
@@ -69,18 +69,23 @@ async function getUf2() {
     return { bytes, name: b.file }
 }
 
-// --- the board ---------------------------------------------------------------
-// Only rev 0.1 boards exist so far. The manifest keeps a "boards" map so a
-// later revision can be offered again with a choice on the page.
+// --- step 1: the board ------------------------------------------------------
+// Rev 0.1 and rev 0.3 (rev 0.2 boards haven't been made). A board missing from
+// the release's manifest can't be picked.
 
 function pickBoard(value) {
     board = value
+    localStorage.setItem('picocart-board', value)
     if (!usbOk && !driveOk) return
     $('s-bootsel').hidden = false
     getUf2().catch((e) => log(e.message))      // fetch ahead: Install needs a fresh click
 }
 
-// --- step 1: BOOTSEL --------------------------------------------------------
+for (const r of document.querySelectorAll('input[name=board]')) {
+    r.addEventListener('change', () => pickBoard(r.value))
+}
+
+// --- step 2: BOOTSEL --------------------------------------------------------
 
 function showInstall() {
     $('s-install').hidden = false
@@ -98,7 +103,7 @@ $('b-reset').addEventListener('click', async () => {
         await serialToBootsel()
         const dev = usbOk ? await UsbBootsel.find(6000) : null    // only if this page has used it before
         if (dev) await dev.close()
-        status('st-bootsel', 'The cart is in BOOTSEL. Go on to step 2.', 'ok')
+        status('st-bootsel', 'The cart is in BOOTSEL. Go on to step 3.', 'ok')
         showInstall()
     } catch (e) {
         if (e.name === 'NotFoundError') status('st-bootsel', 'No port chosen. Is the cart plugged in and showing the PICOCART drive?', 'err')
@@ -113,7 +118,7 @@ $('b-already').addEventListener('click', () => {
     showInstall()
 })
 
-// --- step 2: install --------------------------------------------------------
+// --- step 3: install --------------------------------------------------------
 
 async function install(dev) {
     log(`writing through ${dev.describe()}`)
@@ -161,7 +166,7 @@ $('b-install').addEventListener('click', async () => {
     } catch (e) {
         if (dev) await dev.close()
         if (e.name === 'NotFoundError' || /cancelled|no device selected/i.test(e.message)) {
-            status('st-install', 'Nothing chosen. If “RP2350 Boot” isn\'t in the list, the cart isn\'t in BOOTSEL yet (step 1).', 'err')
+            status('st-install', 'Nothing chosen. If “RP2350 Boot” isn\'t in the list, the cart isn\'t in BOOTSEL yet (step 2).', 'err')
         } else {
             status('st-install', `Install failed: ${e.message}`, 'err')
             if (driveOk) {
@@ -196,4 +201,12 @@ $('b-drive').addEventListener('click', async () => {
 
 if (!usbOk && !driveOk) $('unsupported').hidden = false
 await loadManifest()
-if (manifest) pickBoard(manifest.boards['rev0.1'] ? 'rev0.1' : Object.keys(manifest.boards)[0])
+for (const r of document.querySelectorAll('input[name=board]')) {
+    r.disabled = !manifest || !manifest.boards[r.value]
+    if (manifest && r.disabled) r.closest('label').querySelector('.t').textContent += ' (not in this release yet)'
+}
+if (manifest) {
+    const saved = localStorage.getItem('picocart-board')
+    const r = saved && document.querySelector(`input[name=board][value="${saved}"]`)
+    if (r && !r.disabled) { r.checked = true; pickBoard(saved) }
+}
