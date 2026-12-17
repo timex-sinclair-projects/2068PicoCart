@@ -1,4 +1,4 @@
-// Flash-backed FAT12 drive.
+// Flash-backed FAT12 (2 MB flash) or FAT16 (larger flash) drive.
 //
 // Reads come straight from XIP flash, except for the one 4 KB erase block held in the write
 // cache. Writes fill that cache (read-modify-write); it goes back to flash when the host
@@ -22,6 +22,22 @@ static int32_t cache_blk = -1;
 static bool cache_dirty;
 volatile bool disk_changed, disk_ejected;
 volatile uint32_t disk_last_write_ms;
+
+uint32_t flash_bytes = PICO_FLASH_SIZE_BYTES;
+
+// JEDEC ID (0x9F): manufacturer, type, capacity as log2(bytes) for Winbond, GigaDevice, ISSI,
+// Macronix and others. 1 MB to 16 MB is believed; anything else (no answer, an odd part) keeps
+// the build's size. Above 16 MB only the first 16 MB is mapped, so the drive stops there.
+uint32_t flashdisk_detect(void) {
+    uint8_t tx[4] = {0x9f, 0, 0, 0}, rx[4] = {0};
+    uint32_t ints = save_and_disable_interrupts();
+    flash_do_cmd(tx, rx, 4);
+    restore_interrupts(ints);
+    uint8_t cap = rx[3];
+    if (cap >= 0x14 && cap <= 0x20 && rx[1] != 0xff && rx[1] != 0x00)
+        flash_bytes = cap >= 0x18 ? 16u << 20 : 1u << cap;
+    return flash_bytes;
+}
 
 static const uint8_t *flash_ptr(uint32_t off) { return (const uint8_t *)(XIP_BASE + DISK_FLASH_OFFSET + off); }
 
@@ -64,7 +80,7 @@ void flashdisk_poll(uint32_t now_ms) {
     if (cache_dirty && now_ms - disk_last_write_ms > 150) flashdisk_flush();
 }
 
-// ---- formatter: a FAT12 "superfloppy" (no partition table), 1 sector per cluster ----
+// ---- formatter: a FAT12/FAT16 "superfloppy" (no partition table), 1 sector per cluster ----
 
 #define RESERVED   1
 #define NFATS      2
@@ -93,7 +109,8 @@ static void put32(uint8_t *p, uint32_t v) { put16(p, v); put16(p + 2, v >> 16); 
 static uint16_t fat_sectors(void) {
     for (uint16_t n = 1;; n++) {
         uint32_t clusters = DISK_SECTORS - RESERVED - NFATS * n - ROOT_SECS;
-        if ((clusters + 2) * 3 / 2 + 1 <= (uint32_t)n * DISK_SECTOR) return n;
+        uint32_t bytes = DISK_FAT16 ? (clusters + 2) * 2 : (clusters + 2) * 3 / 2 + 1;
+        if (bytes <= (uint32_t)n * DISK_SECTOR) return n;
     }
 }
 
@@ -136,14 +153,15 @@ static void format(void) {
     put16(s + 17, ROOT_ENTS); put16(s + 19, DISK_SECTORS); s[21] = 0xf8; put16(s + 22, fs);
     put16(s + 24, 32); put16(s + 26, 2);
     s[36] = 0x80; s[38] = 0x29; put32(s + 39, 0x20682068);
-    memcpy(s + 43, "PICOCART   FAT12   ", 19);
+    memcpy(s + 43, DISK_FAT16 ? "PICOCART   FAT16   " : "PICOCART   FAT12   ", 19);
     s[510] = 0x55; s[511] = 0xaa;
     flashdisk_write(0, s, 1);
 
     for (uint32_t f = 0; f < NFATS; f++)                         // FATs: media, reserved, README = cluster 2
         for (uint32_t i = 0; i < fs; i++) {
             memset(s, 0, sizeof s);
-            if (i == 0) memcpy(s, "\xf8\xff\xff\xff\x0f", 5);
+            if (i == 0 && DISK_FAT16) memcpy(s, "\xf8\xff\xff\xff\xff\xff", 6);   // media, EOC, README EOC
+            else if (i == 0) memcpy(s, "\xf8\xff\xff\xff\x0f", 5);
             flashdisk_write(RESERVED + f * fs + i, s, 1);
         }
 

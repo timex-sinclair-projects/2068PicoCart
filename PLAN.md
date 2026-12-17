@@ -63,6 +63,7 @@ Dock pins unused today: 1 `A14B`, 16 `A15B`, 19 `/IORQ`, 20 `A7RB`, 22 `/M1`, 32
 1. **MCU: RP2354B. It is an RP2350B (QFN-80, 48 GPIO) with 2 MB of flash stacked in the same package.** There's no external flash chip, no QSPI routing and one fewer part to place.
    - The bus needs 32 GPIO (16 address, 8 data, 8 control). That still rules out the 30-GPIO A variants.
    - **Flash budget:** firmware (Pico SDK + TinyUSB + FatFS + menu ROM) should be under 384 KB. That leaves about 1.6 MB for the drive, roughly three times the 2068's entire software library.
+   - **Rev 0.3 (2026-12):** for coprocessor use, the RP2354B gives way to an RP2350B with a 16 MB W25Q128JVSIQ on CS0 and a 16 MB IS66WVS16M8FBLL PSRAM on CS1 (GPIO47). See SCHEMATIC.md.
    - **Check before committing:** that JLC/LCSC stocks the RP2354B and can assemble it. If not, fall back to an RP2350B with a W25Q16JV (2 MB) or W25Q32JV (4 MB). They cost about the same as anything smaller, and the smallest common QSPI parts are 1–2 MB anyway.
    - Use stepping A4 or later. A2 has erratum E9, where GPIO inputs latch when the internal pull-down is on.
    - **Caveat:** the firmware runs from the same flash the drive lives on. While flash is being erased or programmed, code can't run from flash.

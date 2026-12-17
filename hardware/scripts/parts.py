@@ -6,6 +6,7 @@ for the parts marked "JLC stock"; passives reuse the TS-Pico v3 table (proven at
 """
 
 R = "R_0603_1608Metric"
+R4 = "R_0402_1005Metric"
 C6 = "C_0603_1608Metric"
 C4 = "C_0402_1005Metric"
 C8 = "C_0805_2012Metric"
@@ -19,16 +20,22 @@ PARTS = {
     ("3k3", R): ("0603WAF3301T5E", "C22978", "basic"),
     ("5k1", R): ("0603WAF5101T5E", "C23186", "basic"),
     ("10k", R): ("0603WAF1002T5E", "C25804", "basic"),
+    ("10k", R4): ("0402WGF1002TCE", "C25744", "basic; R16, the PSRAM CS pull-up between U6 and U7; JLC stock 32,238,542"),
     ("15k", R): ("0603WAF1502T5E", "C22809", "basic"),
     # ---- capacitors ----------------------------------------------------------
     ("18p", C6): ("CL10C180JB8NNNC", "C1647", "basic, C0G; JLC stock 389,973"),
     ("100n", C6): ("CC0603KRX7R9BB104", "C14663", "basic, X7R 50V"),
+    ("100n", C4): ("CL05B104KO5NNNC", "C1525", "basic, X7R 16V; 0402 for C27 and C41/C42 around the QSPI memories; JLC stock 31,566,814"),
     ("1u", C6): ("CL10A105KB8NNNC", "C15849", "basic, X5R 25V"),
     ("4.7u", C4): ("CL05A475MP5NRNC", "C23733", "basic, X5R 10V, 0402 as in the RP2350 design guide; JLC stock 758,151"),
     ("10u", C6): ("CL10A106KP8NNNC", "C19702", "basic, X5R 10V"),
     ("10u", C8): ("CL21A106KAYNNNE", "C15850", "basic, X5R 25V (5 V rails)"),
     # ---- semiconductors ------------------------------------------------------
-    ("RP2354B", "QFN-80-1EP_10x10mm_P0.4mm_EP3.4x3.4mm"): ("RP2354B", "C39843328", "extended; RP2350B + 2 MB flash in package; JLC stock 759 (LCSC 0)"),
+    ("RP2350B", "QFN-80-1EP_10x10mm_P0.4mm_EP3.4x3.4mm"): ("RP2350B", "C42415655", "extended; no flash in package (rev 0.3: external QSPI flash + PSRAM); JLC stock 5,547 (2026-12-16)"),
+    ("W25Q128JVSIQ", "SOIC-8_5.3x5.3mm_P1.27mm"): ("W25Q128JVSIQ", "C97521", "basic, Winbond 16 MB QSPI NOR flash, SOIC-8 208 mil; JLC stock 85,041 (2026-12-16)"),
+    # 16 MB QSPI PSRAM, SOIC-8 150 mil. JLC stock 0 and ~$25 at qty 1 (2026-12-16): source it or consign it.
+    # Drop-in fallback, same footprint and pinout: APS6404L-3SQR-SN, 8 MB, C5333729 (JLC stock 1,243).
+    ("IS66WVS16M8FBLL", "SOIC-8_3.9x4.9mm_P1.27mm"): ("IS66WVS16M8FBLL-104NLI", "C50090752", "extended, ISSI 16 MB QSPI PSRAM 3.0 V; JLC stock 0: see note above"),
     ("74LVC245APW", "TSSOP-20_4.4x6.5mm_P0.65mm"): ("74LVC245APW,118", "C6082", "extended, Nexperia"),
     ("74LVC1G332", "SOT-363_SC-70-6"): ("74LVC1G332GW,125", "C548342", "extended, Nexperia 3-input OR"),
     ("AP2112K-3.3", "SOT-23-5"): ("AP2112K-3.3TRG1", "C51118", "extended, Diodes Inc"),

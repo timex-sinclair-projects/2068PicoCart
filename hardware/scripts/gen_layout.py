@@ -6,7 +6,7 @@ Run with KiCad's bundled Python (it has the pcbnew module):
 
 Steps: regenerate the skeleton with gen_board.py, export the netlist with kicad-cli,
 load every footprint, assign nets, place parts per P below, add the B.Cu keepout
-under the RP2354B, GND (In1.Cu) and +3V3 (In2.Cu) planes, save picocart.kicad_pcb.
+under the RP2350B, GND (In1.Cu) and +3V3 (In2.Cu) planes, save picocart.kicad_pcb.
 
 Frame (geometry.py): mm, y down; USB-C edge at y = 0, body to y = 35.66, the dock
 tongue below it (fingers y 41.4-47.5). Shell-key notches: left x < 4.5 for
@@ -36,7 +36,7 @@ BODY_H = 35.66
 # ---------------------------------------------------------------------------
 P = {"J1": (0, 0, 0)}           # finger pads are drawn in board coordinates
 
-# RP2354B, rotated as tspico's U20 so its bottom pad row (pins 1-20: A4-A15, MD0-MD4) faces
+# RP2350B, rotated as tspico's U20 so its bottom pad row (pins 1-20: A4-A15, MD0-MD4) faces
 # the fingers, regulator on the left (pins 61-65), crystal on the right (pins 30/31).
 UX, UY = 17.5, 19.5
 P["U1"] = (UX, UY, 90)
@@ -55,12 +55,20 @@ P["Y1"], P["R13"], P["C39"], P["C40"] = M(75.5, 26.0), M(71.7, 25.2), M(74.4, 29
 # decoupling, tspico position -> our ref:
 #   left 68/69 C27, 76 C28; bottom 5 C20, DVDD 10 C35, 15 C21; right 29 C23, 24 C22, DVDD 32 C34;
 #   top 41 C24, 50 C25, DVDD 51 C33, 59/60 C26
-P["C27"], P["C28"] = M(51.2, 26.4), M(51.2, 29.4)
+# C27 (pins 68/69 + 76, linked under U1) is an 0402 in the gap between U1 and U6, below the
+# A0-A3 escapes and clear of the bottom-row fan (rev 0.3; C28 is gone)
+P["C27"] = (11.2, 25.7, 90)
 P["C20"], P["C35"], P["C21"] = M(57.6, 37.0, 270), M(61.35, 37.0, 270), M(66.0, 37.0, 270)
 P["C23"], P["C22"], P["C34"] = M(69.4, 30.6), M(72.6, 33.0), M(70.6, 19.8)
 P["C24"], P["C25"], P["C33"], P["C26"] = M(67.4, 17.4, 90), M(64.2, 14.0), M(62.3, 18.2, 90), M(58.4, 18.5, 90)
 P["C38"] = (20.2, 10.0, 0)                   # 3V3 bulk beside the top decouplers
-P["R14"] = (8.6, 25.8, 0)                   # QSPI_SS -> BOOTSEL, by pin 75
+P["R14"] = (9.0, 12.6, 90)                  # QSPI_SS -> BOOTSEL, between FID1 and R12 (U6 took its old spot; under SW2 is the BOOT label)
+
+# QSPI memories (rev 0.3), down the left edge beside the QSPI pins (70-75): U6 flash (SOIC-8
+# 208 mil, CS toward U1 pin 75) then U7 PSRAM (SOIC-8 150 mil, CS top left). Between them, a row
+# of 0402s clear of the bottom-row fan vias (x >= 9.8): R16 (CS1 pull-up, above U7 pin 1), C42, C41
+P["U6"], P["U7"] = (7.65, 22.95, 270), (8.3, 32.5, 0)
+P["R16"], P["C41"], P["C42"] = (5.05, 28.72, 270), (6.55, 28.72, 0), (8.5, 28.72, 0)
 
 # USB-C at the centre of the top (handle) edge, mouth at y = 0
 P["J2"] = (27.2, 3.65, 180)
@@ -76,7 +84,7 @@ P["D3"], P["D4"] = (17.0, 2.4, 90), (17.0, 5.6, 90)
 P["R11"], P["R15"] = (14.2, 9.4, 0), (17.2, 9.4, 0)
 
 # test pads, top right: SWCLK SWDIO RUN 3V3 GND TX RX
-for i, r in enumerate(["TP1", "TP2", "TP3", "TP4", "TP5", "TP6", "TP7"]):
+for i, r in enumerate(["TP1", "TP2", "TP3", "TP4", "TP5", "TP6"]):
     P[r] = (36.0 + 2.0 * i, 2.2, 0)
 
 # power column, x 35-48.5 between the crystal and the right notch
@@ -243,7 +251,7 @@ def main():
                 pad.SetNet(netinfo[name])
     print("nets assigned; missing pads:", missing)
 
-    # no tracks or vias on B.Cu under the RP2354B body, around a 4 x 4 mm window for the thermal-pad vias
+    # no tracks or vias on B.Cu under the RP2350B body, around a 4 x 4 mm window for the thermal-pad vias
     for name, (x0, y0, x1, y1) in {"L": (-5.3, -5.3, -2.0, 5.3), "R": (2.0, -5.3, 5.3, 5.3),
                                    "T": (-2.0, -5.3, 2.0, -2.0), "B": (-2.0, 2.0, 2.0, 5.3)}.items():
         rule_area(board, "U1_keepout_B_" + name, pcbnew.B_Cu,

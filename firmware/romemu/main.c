@@ -36,6 +36,7 @@
 #include "icon.h"
 #include "loader.h"
 #include "menu_image.h"
+#include "psram.h"
 #include "rom_image.h"
 
 enum {
@@ -211,6 +212,8 @@ int main(void) {
 
     // the cart on the drive, else the built-in image; served once the 2068 is on
     uint32_t t0 = time_us_32();
+    uint32_t flash_size = flashdisk_detect();         // the drive and settings sit at the top of the flash
+    uint32_t psram_bytes = psram_init();              // rev 0.3: PSRAM on XIP CS1 (0 on earlier boards)
     flashdisk_init();
     icon_install();                                   // the drive's Mac Finder icon
     config_init();
@@ -289,10 +292,11 @@ int main(void) {
         if ((int32_t)(t - next_print) >= 0) {
             next_print = t + 1000;
             printf("romemu " PICOCART_VERSION " %s [%s] chunks %02x RAM %02x  DOCK %.2f V VBUS %.2f V  bus %s  reads %lu (+%lu) "
-                   "writes %lu  last %04lx  boot %lu us\n",
+                   "writes %lu  last %04lx  boot %lu us  flash %lu MB  PSRAM %lu MB\n",
                    SERVING_NAME[serving], image_name, image_chunks, ram_chunks, dock, sense_volts(1),
                    bus_on ? "ON" : "off", (unsigned long)r, (unsigned long)(r - last_reads),
-                   (unsigned long)n_writes, (unsigned long)last_addr, (unsigned long)boot_us);
+                   (unsigned long)n_writes, (unsigned long)last_addr, (unsigned long)boot_us,
+                   (unsigned long)(flash_size >> 20), (unsigned long)(psram_bytes >> 20));
             last_reads = r;
         }
         tick++;
