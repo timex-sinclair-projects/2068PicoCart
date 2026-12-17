@@ -1,4 +1,12 @@
-# 2068 PicoCart
+# Experimental PicoCart firmware
+
+This development branch contains experimental firmware, not an official
+PicoCart release. The upstream hardware project is
+[2068 PicoCart](https://github.com/timex-sinclair-projects/2068PicoCart).
+
+This fork's accelerator branch includes the latest local experimental runtime
+extensions and USB-reload fix. See [current firmware, API and build profiles](docs/accelerator-current.md)
+before using the historical v2.1 instructions below.
 
 A dock cartridge for the Timex Sinclair 2068, built around a Raspberry Pi RP2354B (RP2350 with 2 MB of flash in the package). It emulates the cartridge ROM and RAM in the dock bank. To load a cart, plug the cart into your computer with USB-C and copy a `.dck` or `.bin` file onto it as if it were a thumb drive.
 
@@ -135,3 +143,18 @@ The circuit and routing are otherwise the same as rev 0.1, so rev 0.2 should beh
 ## License
 
 The hardware is licensed under [CERN-OHL-P-2.0](hardware/LICENSE) and the firmware under [MIT](firmware/LICENSE). See [LICENSE.md](LICENSE.md) for details.
+
+## Loadable accelerator support
+
+The cartridge firmware includes an ABI-2 accelerator runtime and shared Z80
+PUSH display compiler. Ordinary cartridges use the existing ROM/RAM service;
+accelerator-aware cartridges opt in and load paired `.apc` ARM modules.
+Applications can replace their native module without reflashing firmware.
+See the [accelerator build guide](docs/accelerator-build.md),
+[shared service reference](docs/accelerator-services.md),
+[module programming guide](docs/writing-accelerator-modules.md) and
+[background article](docs/picocart-acceleration-article.md).
+
+For AI-assisted module and Z80 bridge development, see the
+[TS2068 AI Skill Library](https://github.com/jon0x0/AISkill_TS2068) and its
+[accelerator development skill](https://github.com/jon0x0/AISkill_TS2068/blob/main/skills/ts2068-accelerator-development/SKILL.md).

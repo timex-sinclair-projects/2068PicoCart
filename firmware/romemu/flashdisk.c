@@ -20,6 +20,7 @@
 static uint8_t cache[BLOCK];
 static int32_t cache_blk = -1;
 static bool cache_dirty;
+bool flashdisk_storage_owned;
 volatile bool disk_changed, disk_ejected;
 volatile uint32_t disk_last_write_ms;
 
@@ -36,6 +37,10 @@ void flashdisk_flush(void) {
     restore_interrupts(ints);
 }
 
+bool flashdisk_claim_storage(void){
+ if(flashdisk_storage_owned || (!disk_ejected && tud_connected()))return false;
+ flashdisk_flush();flashdisk_storage_owned=true;return true;
+}
 void flashdisk_read(uint32_t sector, uint8_t *buf, uint32_t count) {
     for (; count; count--, sector++, buf += DISK_SECTOR) {
         if (sector >= DISK_SECTORS) { memset(buf, 0, DISK_SECTOR); continue; }
@@ -181,7 +186,7 @@ void tud_msc_inquiry_cb(uint8_t lun, uint8_t vendor_id[8], uint8_t product_id[16
 }
 
 bool tud_msc_test_unit_ready_cb(uint8_t lun) {
-    if (disk_ejected) {
+    if (disk_ejected || flashdisk_storage_owned) {
         tud_msc_set_sense(lun, SCSI_SENSE_NOT_READY, 0x3a, 0x00);   // medium not present
         return false;
     }
@@ -196,6 +201,7 @@ void tud_msc_capacity_cb(uint8_t lun, uint32_t *block_count, uint16_t *block_siz
 
 bool tud_msc_start_stop_cb(uint8_t lun, uint8_t power_condition, bool start, bool load_eject) {
     (void)lun; (void)power_condition;
+    if (load_eject && start && flashdisk_storage_owned) return false;
     if (load_eject) {
         if (start) disk_ejected = false;
         else { flashdisk_flush(); disk_ejected = true; disk_changed = true; }
@@ -205,6 +211,7 @@ bool tud_msc_start_stop_cb(uint8_t lun, uint8_t power_condition, bool start, boo
 
 int32_t tud_msc_read10_cb(uint8_t lun, uint32_t lba, uint32_t offset, void *buffer, uint32_t bufsize) {
     (void)lun;
+    if (flashdisk_storage_owned) {tud_msc_set_sense(lun,SCSI_SENSE_NOT_READY,0x3a,0);return -1;}
     if (offset || bufsize % DISK_SECTOR) return -1;              // EP buffer is a multiple of 512
     flashdisk_read(lba, buffer, bufsize / DISK_SECTOR);
     return (int32_t)bufsize;
@@ -212,6 +219,7 @@ int32_t tud_msc_read10_cb(uint8_t lun, uint32_t lba, uint32_t offset, void *buff
 
 int32_t tud_msc_write10_cb(uint8_t lun, uint32_t lba, uint32_t offset, uint8_t *buffer, uint32_t bufsize) {
     (void)lun;
+    if (flashdisk_storage_owned) {tud_msc_set_sense(lun,SCSI_SENSE_NOT_READY,0x3a,0);return -1;}
     if (offset || bufsize % DISK_SECTOR) return -1;
     flashdisk_write(lba, buffer, bufsize / DISK_SECTOR);
     disk_last_write_ms = to_ms_since_boot(get_absolute_time());

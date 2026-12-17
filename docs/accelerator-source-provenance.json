@@ -1,0 +1,293 @@
+{
+  "description": "Imported local experimental sources before repository path adaptations. No firmware was flashed.",
+  "files": {
+    "firmware/accelerator_format.h": {
+      "source": "AcceleratorDemos/QLEmu2068/runtime/firmware/accelerator_format.h",
+      "sha256": "a4c718712db6d4b8480260b7b5ffcb49effbd2bb39c5838ad146030dbea4f266"
+    },
+    "firmware/accelerator_v2.h": {
+      "source": "AcceleratorDemos/QLEmu2068/runtime/firmware/accelerator_v2.h",
+      "sha256": "fb8d531966878a8955955857537e62b10f1e501cb10f5716afc7cdec6d783cc1"
+    },
+    "firmware/arena_memory.inc": {
+      "source": "AcceleratorDemos/QLEmu2068/runtime/firmware/arena_memory.inc",
+      "sha256": "756e1601d97090fc296a0a57925a7120e7dcc831e8cb3feadfc91e08d885fe62"
+    },
+    "firmware/coprocessor.c": {
+      "source": "AcceleratorDemos/QLEmu2068/runtime/firmware/coprocessor.c",
+      "sha256": "7787235caad52a5e1ac0635527cb1364ab96dba4242ebedce1f53ad6cbf6bf57"
+    },
+    "firmware/coprocessor.h": {
+      "source": "AcceleratorDemos/QLEmu2068/runtime/firmware/coprocessor.h",
+      "sha256": "34957c65a62fc12691f731be3e16e3a09b1ad58adcfd23410622ca7dc60ff6be"
+    },
+    "firmware/module_v2_format.h": {
+      "source": "AcceleratorDemos/QLEmu2068/runtime/firmware/module_v2_format.h",
+      "sha256": "73dbde538d9b89d5899da9336a91c6bda8704902f9577c11ebc58c2c54e851ce"
+    },
+    "firmware/runtime_limits.h": {
+      "source": "AcceleratorDemos/QLEmu2068/runtime/firmware/runtime_limits.h",
+      "sha256": "73cbd6120490c6d6d683a19ff42a1d90464a9bb4009cf90025399dfe0c1c56ac"
+    },
+    "firmware/romemu/algorithm_store.c": {
+      "source": "AcceleratorDemos/QLEmu2068/runtime/firmware/picocart/algorithm_store.c",
+      "sha256": "931a5fa063c21ad1f62acef85d04595ac19c70041c8f9b1b1d15aeafbc6ee646"
+    },
+    "firmware/romemu/bin2h.py": {
+      "source": "AcceleratorDemos/QLEmu2068/runtime/firmware/picocart/bin2h.py",
+      "sha256": "c21764a2e3cb7f8329c8be99f3c678ab03b4f20c0224fcc1c6cecb68277d1824"
+    },
+    "firmware/romemu/CMakeLists.txt": {
+      "source": "AcceleratorDemos/QLEmu2068/runtime/firmware/picocart/CMakeLists.txt",
+      "sha256": "cbe75cab9a91b4e763b3cf4317e1bd17ff70a3812c8c0a495a224c16682b36a4"
+    },
+    "firmware/romemu/compiled_frame.inc": {
+      "source": "AcceleratorDemos/QLEmu2068/runtime/firmware/picocart/compiled_frame.inc",
+      "sha256": "4ae184a23c0179345801e65a3d0281df2fc4c4ac919938399b1f3cdc074976a4"
+    },
+    "firmware/romemu/config.c": {
+      "source": "AcceleratorDemos/QLEmu2068/runtime/firmware/picocart/config.c",
+      "sha256": "bc8c1468c8e758ab5fe2ecfcfbd0a61db26c683c0324e5433f581921dafbaa4a"
+    },
+    "firmware/romemu/config.h": {
+      "source": "AcceleratorDemos/QLEmu2068/runtime/firmware/picocart/config.h",
+      "sha256": "97ab5a62b644a38518821ed5015b309f3e36169fcda70c486a7909f6752576ca"
+    },
+    "firmware/romemu/coprocessor_cart.c": {
+      "source": "AcceleratorDemos/QLEmu2068/runtime/firmware/picocart/coprocessor_cart.c",
+      "sha256": "319299230514cf6b72091a38089be4dcd3b8c027edf3c142ec91e9b8c17a0529"
+    },
+    "firmware/romemu/coprocessor_cart.h": {
+      "source": "AcceleratorDemos/QLEmu2068/runtime/firmware/picocart/coprocessor_cart.h",
+      "sha256": "7691d8d6e3ea6c980df54f8b578e47fa9b49d6e522005d194535b789b3ec1dcf"
+    },
+    "firmware/romemu/filesystem.c": {
+      "source": "AcceleratorDemos/QLEmu2068/runtime/firmware/picocart/filesystem.c",
+      "sha256": "1557fc58aa84e20e1ff3c6a8f8a20210041212d39ef8dd257f115a5b9bc69280"
+    },
+    "firmware/romemu/filesystem.h": {
+      "source": "AcceleratorDemos/QLEmu2068/runtime/firmware/picocart/filesystem.h",
+      "sha256": "012ae65c1a07add222c6bb44d5c986894c9bd23e83b00a51e91d8337985950b1"
+    },
+    "firmware/romemu/flashdisk.c": {
+      "source": "AcceleratorDemos/QLEmu2068/runtime/firmware/picocart/flashdisk.c",
+      "sha256": "266e0df9da0acf64930e36a69d11bb3a82bf10817e759879fac9448396f9c9b5"
+    },
+    "firmware/romemu/flashdisk.h": {
+      "source": "AcceleratorDemos/QLEmu2068/runtime/firmware/picocart/flashdisk.h",
+      "sha256": "fe8ce997fb97a1c87dbfa6bb61ea5ce308c693daf2b97bc7d78afdbc1c80c43f"
+    },
+    "firmware/romemu/general_presenter.inc": {
+      "source": "AcceleratorDemos/QLEmu2068/runtime/firmware/picocart/general_presenter.inc",
+      "sha256": "3ecebac449788ad032ccfe92cb4ad778877c1d52bc22ba7cda12513f7a88188b"
+    },
+    "firmware/romemu/icon.c": {
+      "source": "AcceleratorDemos/QLEmu2068/runtime/firmware/picocart/icon.c",
+      "sha256": "52ca374faed6585f98a352e4c8fbc3c3500144a6216970900814678461ff233d"
+    },
+    "firmware/romemu/icon.h": {
+      "source": "AcceleratorDemos/QLEmu2068/runtime/firmware/picocart/icon.h",
+      "sha256": "afee455a4554fb00b72ddcc018f282f9eb5d28d756a2b66c9589451ad5ced69c"
+    },
+    "firmware/romemu/LICENSE": {
+      "source": "AcceleratorDemos/QLEmu2068/runtime/firmware/picocart/LICENSE",
+      "sha256": "4baf58744c066e5b38d4d6f0ed365945329b45ee8b2d31c34b012318a5b56c25"
+    },
+    "firmware/romemu/loader.c": {
+      "source": "AcceleratorDemos/C64Emu2068/firmware/usb-reload/loader.c",
+      "sha256": "c2058a0da7a9d5bfb2d39cff2e70c4fa89b40cec9ee594d3acf451422a45719a"
+    },
+    "firmware/romemu/loader.h": {
+      "source": "AcceleratorDemos/C64Emu2068/firmware/usb-reload/loader.h",
+      "sha256": "b288d01f67aad070daa1a9bf4b5228dd8abeaebc0171e6ff07b9a644b3b9a62a"
+    },
+    "firmware/romemu/main.c": {
+      "source": "AcceleratorDemos/C64Emu2068/firmware/usb-reload/main.c",
+      "sha256": "5e42423c0e5e4a69bfed48a579131a4ff603466457350426a52c15e14b29fcf7"
+    },
+    "firmware/romemu/mkimage.py": {
+      "source": "AcceleratorDemos/QLEmu2068/runtime/firmware/picocart/mkimage.py",
+      "sha256": "5f58460ef4355abe90a10ae491fa17be77b571400ba8dd126c5e2ef360912586"
+    },
+    "firmware/romemu/module_push.h": {
+      "source": "AcceleratorDemos/QLEmu2068/runtime/firmware/picocart/module_push.h",
+      "sha256": "34644a8cdbaffadb3d4fc86821194ad7bdbc914a5a98ed9dc289ba75ab6cbeba"
+    },
+    "firmware/romemu/module_push.inc": {
+      "source": "AcceleratorDemos/QLEmu2068/runtime/firmware/picocart/module_push.inc",
+      "sha256": "5063a24ce5021d16a9e88f743f120c66bddc3015d209514045d3dbfce94d91e5"
+    },
+    "firmware/romemu/pico_sdk_import.cmake": {
+      "source": "AcceleratorDemos/QLEmu2068/runtime/firmware/picocart/pico_sdk_import.cmake",
+      "sha256": "e6194a1eaee7ecbf801e5b961c6565390224e03e23f1717f7fc17445d4967370"
+    },
+    "firmware/romemu/storage.c": {
+      "source": "AcceleratorDemos/QLEmu2068/runtime/firmware/picocart/storage.c",
+      "sha256": "e13095c18db1336b76676c40df90ded21b1595ca9111010be96273159a57fea6"
+    },
+    "firmware/romemu/storage.h": {
+      "source": "AcceleratorDemos/QLEmu2068/runtime/firmware/picocart/storage.h",
+      "sha256": "44b9118b0e8475dc53c187ae416493f7689b449a197a213e0870dfe8079f67d9"
+    },
+    "firmware/romemu/tusb_config.h": {
+      "source": "AcceleratorDemos/QLEmu2068/runtime/firmware/picocart/tusb_config.h",
+      "sha256": "521bcd28c580ec1fdb9e35ec06b8b2ec27123628520af7b71302e0eb82f11213"
+    },
+    "firmware/romemu/usb_descriptors.c": {
+      "source": "AcceleratorDemos/QLEmu2068/runtime/firmware/picocart/usb_descriptors.c",
+      "sha256": "bfbe5393124a8c34d83b6eff923984b836e9878867b45138ebe831c834100369"
+    },
+    "firmware/romemu/icon/appledouble_root.bin": {
+      "source": "AcceleratorDemos/QLEmu2068/runtime/firmware/picocart/icon/appledouble_root.bin",
+      "sha256": "f4fc23c03c57b23e5fca6f9e91a56a3a098d05b22039c519120de2d3e7033165"
+    },
+    "firmware/romemu/icon/make_icns.py": {
+      "source": "AcceleratorDemos/QLEmu2068/runtime/firmware/picocart/icon/make_icns.py",
+      "sha256": "60fcbb26d640dafae7cb97a3a2efe01e2a16d1140506e95de86f37293726e6a7"
+    },
+    "firmware/romemu/icon/picocart.svg": {
+      "source": "AcceleratorDemos/QLEmu2068/runtime/firmware/picocart/icon/picocart.svg",
+      "sha256": "fcb056f429f2d4b2616b799c87c2d1cacd5e684bb3543d571eabbd61362cc5c4"
+    },
+    "firmware/romemu/icon/picocart_1024.png": {
+      "source": "AcceleratorDemos/QLEmu2068/runtime/firmware/picocart/icon/picocart_1024.png",
+      "sha256": "e74bfc265cb33a58cfec987775a0fc99683939bc0d00c115cbe2abab05d8df3d"
+    },
+    "firmware/romemu/icon/VolumeIcon.icns": {
+      "source": "AcceleratorDemos/QLEmu2068/runtime/firmware/picocart/icon/VolumeIcon.icns",
+      "sha256": "851ea76ac24dfb3eddc990ef33d666bf9b23791bf615ae8d40367837a34adcd4"
+    },
+    "firmware/romemu/menu/menu.asm": {
+      "source": "AcceleratorDemos/QLEmu2068/runtime/firmware/picocart/menu/menu.asm",
+      "sha256": "abfc66626b369ef84a75c087f9f59b48daec84f1e64541d3da430d4ff8314792"
+    },
+    "firmware/romemu/menu/menu.bin": {
+      "source": "AcceleratorDemos/QLEmu2068/runtime/firmware/picocart/menu/menu.bin",
+      "sha256": "e107a34ec5d94447d4833120dc39bb998a58ee3038c43c401cd01ff3cfdc5f28"
+    },
+    "include/accelerator_ext.h": {
+      "source": "AcceleratorDemos/QLEmu2068/include/accelerator_ext.h",
+      "sha256": "cbd08b3a87e6efb184ccd3d9562fffa9f9f3310b140c7e8f0efadaa9d7c902b5"
+    },
+    "include/accelerator_io.h": {
+      "source": "AcceleratorDemos/QLEmu2068/include/accelerator_io.h",
+      "sha256": "1e329c9fe2079f93d5d1806f9473d648380b6463c8485d7adccfb249f003391c"
+    },
+    "include/presenter_mailbox.h": {
+      "source": "AcceleratorDemos/QLEmu2068/include/presenter_mailbox.h",
+      "sha256": "afd19d9177f8eabe4a1dd09c11fcfc20df8835647ace250c15de1331add24b41"
+    },
+    "include/accelerator_v2.h": {
+      "source": "AcceleratorDemos/QLEmu2068/include/accelerator_v2.h",
+      "sha256": "fb8d531966878a8955955857537e62b10f1e501cb10f5716afc7cdec6d783cc1"
+    },
+    "video/module_presenter_client.inc": {
+      "source": "AcceleratorDemos/QLEmu2068/video/module_presenter_client.inc",
+      "sha256": "81dca4defef14c7bcbf20a818096d9cfffe89dc26bf2a31078c64fea8a244c08"
+    },
+    "video/presenter_client.inc": {
+      "source": "AcceleratorDemos/QLEmu2068/video/presenter_client.inc",
+      "sha256": "834902941830de4f8ab1b4af0b45471c7a74a1c84973d3e48ed7ee30cc023165"
+    },
+    "video/push_presenter.c": {
+      "source": "AcceleratorDemos/QLEmu2068/video/push_presenter.c",
+      "sha256": "1f27f70fe68f71d6f902bc37e281caa546517e32ce724821f6a9f828538766d5"
+    },
+    "video/push_presenter.h": {
+      "source": "AcceleratorDemos/QLEmu2068/video/push_presenter.h",
+      "sha256": "b551813ab6f448a007180a8346acfac8679556031b13099ff555f657148b811c"
+    },
+    "video/test_push_presenter.c": {
+      "source": "AcceleratorDemos/QLEmu2068/video/test_push_presenter.c",
+      "sha256": "26a4dd704632eeaf9760cb573c8911d006dcce9bc0ee752d1738a551a9060b70"
+    },
+    "ql/experimental/ajtaji_bridge.inc": {
+      "source": "AcceleratorDemos/QLEmu2068/ql/experimental/ajtaji_bridge.inc",
+      "sha256": "f26e766a24634e736f2bb1d1245d8304e9ca41b86c904706b05b157a70fb3c73"
+    },
+    "ql/experimental/ajtaji_compat.h": {
+      "source": "AcceleratorDemos/QLEmu2068/ql/experimental/ajtaji_compat.h",
+      "sha256": "1800c3ebcaa0b854643eef4257f99d1b07fa340fdc1bdecfa35537ee3d7b42d6"
+    },
+    "ql/experimental/ajtaji_service.h": {
+      "source": "AcceleratorDemos/QLEmu2068/ql/experimental/ajtaji_service.h",
+      "sha256": "7745df1c8e5d38ff994f683f51a742849fa4554b3c061351cfc67e0a2b2e2446"
+    },
+    "third_party/ajtaji68k/LICENSE": {
+      "source": "AcceleratorDemos/QLEmu2068/third_party/ajtaji68k/LICENSE",
+      "sha256": "f9dee559d09d31bb48a21c5787622546e8499900e53046d7ae81964163cdc629"
+    },
+    "third_party/ajtaji68k/UPSTREAM.json": {
+      "source": "AcceleratorDemos/QLEmu2068/third_party/ajtaji68k/UPSTREAM.json",
+      "sha256": "fd7942de021eadfcd42a5bb31dc3e7d462c8e03ede3de3c20639d4df70c41a97"
+    },
+    "third_party/ajtaji68k/src/m68k.pico2": {
+      "source": "AcceleratorDemos/QLEmu2068/third_party/ajtaji68k/src/m68k.pico2",
+      "sha256": "cb413d5d657409567149b585b0d5d517b4cf077eb6d561231e8d21f7395be2ac"
+    },
+    "third_party/ajtaji68k/tools/gen_m68k.py": {
+      "source": "AcceleratorDemos/QLEmu2068/third_party/ajtaji68k/tools/gen_m68k.py",
+      "sha256": "21246eb583b8f3472562e94421ce83f131ac9532de58a5cb3bb3990c9d525566"
+    },
+    "third_party/ajtaji68k/tools/m68k_fast.py": {
+      "source": "AcceleratorDemos/QLEmu2068/third_party/ajtaji68k/tools/m68k_fast.py",
+      "sha256": "c91b720075b2e71fc31ddccd585eb0f67a9eb4094005566c30d353c5cc18d672"
+    },
+    "third_party/ajtaji68k/tools/m68k_ops.py": {
+      "source": "AcceleratorDemos/QLEmu2068/third_party/ajtaji68k/tools/m68k_ops.py",
+      "sha256": "49de74e46b95e5d78d45e0b4b5f34f398f30d5ac18baa0466e404e31d85f8cf8"
+    },
+    "tools/generate_ajtaji_c.py": {
+      "source": "AcceleratorDemos/QLEmu2068/tools/generate_ajtaji_c.py",
+      "sha256": "0d1399a0bf22482c7230b21841e416e87ec19241704120895f58763cf3fab0e5"
+    },
+    "tools/make_storage_fixture.py": {
+      "source": "AcceleratorDemos/QLEmu2068/tools/make_storage_fixture.py",
+      "sha256": "1662089cfdd6f80b3f182d0c20e1694e8cacc4a65a28923cb836946038024e97"
+    },
+    "tools/extended/package.py": {
+      "source": "AcceleratorDemos/QLEmu2068/runtime/tools/package.py",
+      "sha256": "1c21324a412adfcaf4562e4b3b2483b93b3cf08876efe881b35aeeaa3be9e89f"
+    },
+    "tools/extended/module_v2.py": {
+      "source": "AcceleratorDemos/QLEmu2068/runtime/tools/module_v2.py",
+      "sha256": "5ac6db28cde5d3250a14116a98c21b9f307ca7996e38f0e869c1a65908a75e9c"
+    },
+    "tests/extended/test_runtime.c": {
+      "source": "AcceleratorDemos/QLEmu2068/runtime/tests/test_runtime.c",
+      "sha256": "3c7fe55931a8360fd5f2551c1ccd188f05ab8f701f30fb74e5cc22d4d5d6c7ab"
+    },
+    "tests/extended/test_storage.c": {
+      "source": "AcceleratorDemos/QLEmu2068/runtime/tests/test_storage.c",
+      "sha256": "222e09f4080724e606144094397598c430fb7c967ebe84061dad16b36a2f5809"
+    },
+    "tests/extended/test_push_compiler.c": {
+      "source": "AcceleratorDemos/QLEmu2068/runtime/tests/test_push_compiler.c",
+      "sha256": "cb9e5ca2bd09c528ade73244689139cd5b28ced6a2ab4af58d57501ff012399c"
+    },
+    "tests/extended/mock/ff.h": {
+      "source": "AcceleratorDemos/QLEmu2068/runtime/tests/mock/ff.h",
+      "sha256": "ed1f83cd3db276dd99181d8d4816a8292cefafcf536a5c46c0a958c13a3c1432"
+    },
+    "tests/extended/test_cart_reload.c": {
+      "source": "AcceleratorDemos/C64Emu2068/tests/test_cart_reload.c",
+      "sha256": "fd2d66a548330cd9e935af4478b84a5985d22515b0953cfa1b5e49920aece47b"
+    },
+    "docs/module-memory.md": {
+      "source": "AcceleratorDemos/QLEmu2068/docs/module-memory.md",
+      "sha256": "9d26be386b9581232b4de3459abe629a7d27e23e79384bdbc9c6563d1983a184"
+    },
+    "docs/presenter-mailbox.md": {
+      "source": "AcceleratorDemos/QLEmu2068/docs/presenter-mailbox.md",
+      "sha256": "1e68ff00a4db3ef866d5e744a3537d363012f493e26e18cca28fbf27c31061b7"
+    },
+    "docs/storage-and-module-push.md": {
+      "source": "AcceleratorDemos/QLEmu2068/docs/storage-and-module-push.md",
+      "sha256": "bc6d95d707ef785e8c9e7de176e4c8e2c676aeb7d16318376ce734c84e0d7f4e"
+    },
+    "docs/PICOCART_USB_RELOAD.md": {
+      "source": "AcceleratorDemos/C64Emu2068/docs/PICOCART_USB_RELOAD.md",
+      "sha256": "76f5b29017e999a553edc5b3e508c1686d19b7fa266b29d6cde57c5b4a88bd16"
+    }
+  }
+}

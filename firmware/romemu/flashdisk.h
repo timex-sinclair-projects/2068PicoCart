@@ -19,3 +19,7 @@ void flashdisk_poll(uint32_t now_ms);              // write the cache back once 
 // set by USB writes and eject; the loader clears them after a rescan
 extern volatile bool disk_changed, disk_ejected;
 extern volatile uint32_t disk_last_write_ms;
+
+/* Exclusive native-storage lease; USB MSC access is rejected while held. */
+extern bool flashdisk_storage_owned;
+bool flashdisk_claim_storage(void);

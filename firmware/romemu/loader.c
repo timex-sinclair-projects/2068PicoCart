@@ -5,6 +5,8 @@
 // changed most recently. Finder keeps a copied file's original date, so dates alone cannot
 // say which file is new: each scan is compared with the previous one. At boot the cart
 // remembered in the settings log (config.c) wins, else the newest-dated file.
+// Complete-file fingerprints detect in-place overwrites with unchanged FAT metadata.
+// Every post-update scan refreshes the selection, even if its bytes are unchanged.
 #include <ctype.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -13,18 +15,20 @@
 #include "config.h"
 #include "flashdisk.h"
 #include "ff.h"
+#include "filesystem.h"
 
 #define MAX_FILES 48
 
 typedef struct {
     char name[64];
     uint32_t size, stamp;          // stamp = FAT date << 16 | time
+    uint64_t fingerprint;         // bytes matter even when Explorer preserves metadata
 } entry_t;
 
 static entry_t prev[MAX_FILES], cur[MAX_FILES];
 static int n_prev = -1, n_cur;
 static entry_t chosen;
-static FATFS fs;
+
 
 static bool ends_with(const char *s, const char *ext) {
     size_t n = strlen(s), m = strlen(ext);
@@ -34,7 +38,30 @@ static bool ends_with(const char *s, const char *ext) {
 }
 
 static bool same(const entry_t *a, const entry_t *b) {
-    return a->size == b->size && a->stamp == b->stamp && strcmp(a->name, b->name) == 0;
+    return a->size == b->size && a->stamp == b->stamp &&
+           a->fingerprint == b->fingerprint && strcmp(a->name, b->name) == 0;
+}
+
+/* Called only by the existing idle/eject scan, after flashdisk_flush and
+ * outside a native-storage lease. No USB callbacks or live bus swap here.
+ * Stream the whole file: changes near EOF must be seen too. */
+static bool fingerprint_file(entry_t *e) {
+    FIL f;
+    uint8_t fingerprint_buffer[128];
+    if (f_open(&f, e->name, FA_READ) != FR_OK) return false;
+    uint64_t hash = UINT64_C(14695981039346656037);
+    uint32_t total = 0;
+    bool ok = f_size(&f) == e->size;
+    while (ok && total < e->size) {
+        UINT got = 0, n = e->size - total;
+        if (n > sizeof fingerprint_buffer) n = sizeof fingerprint_buffer;
+        if (f_read(&f, fingerprint_buffer, n, &got) != FR_OK || got != n) { ok = false; break; }
+        for (UINT i = 0; i < got; i++) hash = (hash ^ fingerprint_buffer[i]) * UINT64_C(1099511628211);
+        total += got;
+    }
+    if (f_close(&f) != FR_OK) ok = false;
+    if (ok) e->fingerprint = hash;
+    return ok;
 }
 
 static const entry_t *newest(const entry_t *list, int n, bool only_new) {
@@ -116,7 +143,7 @@ static bool load(const entry_t *e, cart_image_t *img) {
 bool loader_scan(cart_image_t *img, bool boot) {
     n_cur = 0;
     f_mount(NULL, "", 0);
-    if (f_mount(&fs, "", 1) != FR_OK) { printf("drive: no FAT volume\n"); return false; }
+    if (pc_fs_mount() != FR_OK) { printf("drive: no FAT volume\n"); return false; }
     DIR d;
     FILINFO fi;
     if (f_opendir(&d, "/") == FR_OK) {
@@ -124,10 +151,12 @@ bool loader_scan(cart_image_t *img, bool boot) {
             if (fi.fattrib & (AM_DIR | AM_HID | AM_SYS) || fi.fname[0] == '.') continue;
             if (!ends_with(fi.fname, ".dck") && !ends_with(fi.fname, ".bin") && !ends_with(fi.fname, ".rom")) continue;
             if (strlen(fi.fname) >= sizeof cur[0].name) continue;
-            entry_t *e = &cur[n_cur++];
+            entry_t *e = &cur[n_cur];
             strcpy(e->name, fi.fname);
             e->size = (uint32_t)fi.fsize;
             e->stamp = (uint32_t)fi.fdate << 16 | fi.ftime;
+            /* An unreadable candidate is not eligible for automatic loading. */
+            if (fingerprint_file(e)) n_cur++;
         }
         f_closedir(&d);
     }
@@ -144,7 +173,7 @@ bool loader_scan(cart_image_t *img, bool boot) {
     if (!pick) pick = newest(cur, n_cur, false);
 
     bool changed = false;
-    if (pick && !same(pick, &chosen)) {
+    if (pick && (!boot || !same(pick, &chosen))) {
         entry_t e = *pick;
         if (load(&e, img)) {
             chosen = e;
@@ -183,7 +212,7 @@ bool loader_load_name(const char *name, cart_image_t *img) {
     for (int i = 0; i < n_cur; i++) {
         if (strcmp(cur[i].name, name) != 0) continue;
         entry_t e = cur[i];
-        if (f_mount(&fs, "", 1) != FR_OK) return false;
+        if (pc_fs_mount() != FR_OK) return false;
         bool ok = load(&e, img);
         f_mount(NULL, "", 0);
         if (ok) {

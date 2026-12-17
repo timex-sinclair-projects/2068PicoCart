@@ -1,0 +1,12 @@
+{
+  "repository": "https://github.com/ajtaji/AmigaEmulatorPicoSeries",
+  "license": "MIT",
+  "files": {
+    "tools/gen_m68k.py": "79bf0fff3f220c00d29feda11cf9a3b330f08948",
+    "tools/m68k_ops.py": "b280f7fb1638bb9703da1f8a79bea71d343f29e9",
+    "tools/m68k_fast.py": "75bc7a8214b506443059729462fc3511605141d5",
+    "src/m68k.pico2": "736502f18fd41e2c26cfba771ed0766fe6d213d6",
+    "LICENSE": "ed102bf876a5a9fed0f19e3e28a45385ceda5499"
+  },
+  "identity": "Git blob SHA-1; upstream files retained unmodified. GNU C output adapter is tools/generate_ajtaji_c.py."
+}

@@ -1,0 +1,7 @@
+The accelerator runtime is derived from PicoCart firmware at
+e25c4146df871aa9be79bdbd3b580916ed001b53, copyright 2026 David Anderson (MIT).
+See firmware/LICENSE. New accelerator sources use the MIT license
+in ACCELERATOR-LICENSE. The framework originated in the TS-2068 Megabank project.
+Pico SDK, TinyUSB and FatFs retain their upstream licenses.
+VU-3D documentation describes a separate integration; original VU-3D program
+bytes, Timex ROMs and other proprietary media are not included or relicensed.

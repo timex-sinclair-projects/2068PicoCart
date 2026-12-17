@@ -1,0 +1,89 @@
+ABI-2 update: the ARM worker activates the complete APC through cp_poll, relocates it into the module arena and executes INIT/RUN there. It no longer calls resident terrain functions. See docs/accelerator-v2.md and tests/test_loadable_runtime.py.
+
+Execution-cycle timing backend
+==============================
+
+The browser now defaults to Execution-cycle model. Refresh
+http://127.0.0.1:8068. Desktop preview is a separate mode. No new UF2 is
+needed for this emulator change.
+
+What executes
+-------------
+The RP2350 runner loads build/picocart/romemu.elf and romemu.bin, including
+initialized SRAM sections. It executes terrain_reset, terrain_palette,
+terrain_step, terrain_render and the deployed present_frame/PUSH compiler
+using a Cortex-M33 emulator at 150 MHz. It does not recompile graphics for
+the host or apply measured-speed multipliers.
+
+The resulting DOCK instruction stream is then executed by the actual
+TSRun Z80 core with the assembled HOME copy_frame routine. Both resulting
+6144-byte screen planes are checked byte-for-byte against the ARM result
+on every frame. Z80 time uses the TS2068's 3.528 MHz clock.
+
+A common integer clock of 22,050,000,000 ticks/second represents both CPU
+clocks exactly: 147 ticks per RP2350 cycle and 6250 per Z80 T-state. The
+scheduler overlaps next-frame rendering with current-frame drawing and
+serializes publication only after both have completed. Startup fill and
+changing frame costs are included. Flight input dt follows virtual RP
+request intervals, not the host machine's elapsed time.
+
+The browser distinguishes modeled frame rate from host display rate.
+A slow host can take longer to run the simulation. The firmware HUD's
+R/B/F timer fields are zero in this function-level harness (board timer
+initialization is not run); use the browser cycle statistics.
+
+Scope and limits
+----------------
+This is instruction-execution timing, not a certified cycle-exact whole
+PicoCart. The native wrapper/loader, cold board boot, USB/storage tasks,
+complete Z80 host/input/poll loop, bus-serving RP2350 core, SRAM-bank/XIP
+contention and TS2068 video contention are not fully simulated. The
+resident graphics and compiler routines are executed unchanged from the
+firmware ELF. An unsupported instruction or inconsistent Z80 screen
+result fails visibly; it never substitutes the calibrated model.
+
+The upstream CPU timing model has known gaps. Hardware readings remain
+independent validation. Do not assume that modeled fps equals physical
+fps, and do not fit the model back to a screenshot to conceal a gap.
+
+First two fast-mesh frames in the execution test:
+  ARM graphics: 14,548,890 and 14,943,177 modeled cycles
+  ARM compiler:    987,506 and  1,345,603 modeled cycles
+  Z80 drawing:      99,275 and    112,170 T-states
+  Initial fill: 131.715 ms; next display period: 112.247 ms
+These are model results, not new hardware measurements.
+
+Dependencies and reproducibility
+--------------------------------
+RP2350 CPU core: https://github.com/0x4D44/picoem
+Pinned commit: 8e20a82e64ef0a416e21af20edd964138ecd41be
+License: MIT OR Apache-2.0; upstream bootrom licenses remain intact.
+Local patch: emulator/picoem-firmware-support.patch
+The patch adds/corrects compiler-emitted FPU register-pair saves,
+VRINT variants, fixed-point conversions, odd-register VMAXNM/VMINNM,
+VSEL decoding, acquire/release loads/stores, and architectural-PC table
+branch handling. Nine focused ARM tests cover these and exact cycle
+accounting across scheduler quanta.
+
+The Rust toolchain was installed under build/cargo and build/rustup;
+global PATH was not changed. Build with:
+  wsl bash tools/build_cycle_runner.sh
+The runner also has a CLI cycle probe:
+  wsl emulator/rp2350_runner/target/release/terrain-cycle-runner \
+      /mnt/d/T7_Recover/Jon/Personal/Timex/megabank 4
+
+For a fresh checkout, clone picoem into third_party/picoem at the pinned
+commit, apply emulator/picoem-firmware-support.patch there, and install
+Rust 1.88 or newer. A workspace-local stable Rust is currently present.
+The browser server uses modern Node for the Z80 worker; --node PATH can
+override its automatically detected bundled Node executable.
+
+Checks
+------
+  cargo test --release --manifest-path emulator/rp2350_runner/Cargo.toml
+  python tests/test_execution_cycles.py
+  python tests/test_cycle_http.py
+  modern-node tests/test_frame_loop.js
+
+The former timing.py/timing_profile.json files are retained only as
+historical experiments. serve.py no longer imports or uses them.

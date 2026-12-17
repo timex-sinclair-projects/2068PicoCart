@@ -1,0 +1,4 @@
+/host/** text=auto eol=lf
+/modules/** text=auto eol=lf
+/tools/** text=auto eol=lf
+/tests/** text=auto eol=lf

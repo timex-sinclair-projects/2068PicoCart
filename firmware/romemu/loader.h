@@ -10,8 +10,9 @@ typedef struct {
     char name[64];
 } cart_image_t;
 
-// Rescans the drive. Returns true when the chosen cart differs from the one in `img`
-// (by name, size and date) and has been loaded into it. `boot` picks the remembered cart.
+// Rescans the drive and returns true when a valid selection has been loaded into `img`.
+// Content fingerprints detect changes even with identical name, size and date.
+// Post-update scans reload the selection unconditionally; `boot` prefers the remembered cart.
 bool loader_scan(cart_image_t *img, bool boot);
 
 // Cart files found by the last scan, sorted by name. Returns how many (up to max).

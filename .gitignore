@@ -17,3 +17,6 @@ hardware/fab/jlcpcb/gerbers/
 
 # web installer: the release payload build-payload.sh puts beside the page for local testing
 installer/firmware/
+
+# Accelerator build outputs
+/build/
