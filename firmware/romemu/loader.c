@@ -59,33 +59,41 @@ static bool read_exact(FIL *f, void *buf, UINT n) {
     return f_read(f, buf, n, &got) == FR_OK && got == n;
 }
 
+// The next 8 KB of the file: into `to`, or skipped.
+static bool chunk(FIL *f, uint8_t *to) {
+    if (to) return read_exact(f, to, 8192);
+    FSIZE_t next = f_tell(f) + 8192;
+    return next <= f_size(f) && f_lseek(f, next) == FR_OK;
+}
+
 // DCK: blocks of [bank][type x 8] followed by the 8 KB chunks the types say are in the file.
 // Type bit 0 = RAM, bit 1 = contents in the file (0 absent, 1 empty RAM, 2 ROM, 3 RAM with data).
-// Only bank 0 (DOCK) is used; other banks (EXROM, HOME) are skipped.
-static bool parse_dck(FIL *f, cart_image_t *img) {
+// An ordinary cart is bank 0 (DOCK); other banks (EXROM, HOME) are skipped. Blocks for banks 1, 2...
+// straight after bank 0 make a banked cart (see bus_core in main.c).
+static bool parse_dck(FIL *f, cart_image_t *img, uint8_t *const *mem) {
     uint8_t hdr[9];
-    bool found = false;
-    while (!found && read_exact(f, hdr, 9)) {
+    while (read_exact(f, hdr, 9)) {
+        bool ours = hdr[0] == img->banks;
+        if (img->banks && !ours) break;
+        if (ours && img->banks == MAX_BANKS) {
+            printf("drive: the cart has more than %d banks\n", MAX_BANKS);
+            return false;
+        }
         for (int n = 0; n < 8; n++) {
             uint8_t t = hdr[1 + n];
-            if (hdr[0] == 0) {
-                if (t & 1) img->ram |= 1u << n;
-                if (t & 2) {
-                    if (!read_exact(f, img->data + n * 8192, 8192)) return false;
-                    img->chunks |= 1u << n;
-                }
-            } else if (t & 2 && f_lseek(f, f_tell(f) + 8192) != FR_OK) {
-                return false;
-            }
+            if (ours && t & 1) img->ram[img->banks] |= 1u << n;
+            if (!(t & 2)) continue;
+            if (!chunk(f, ours && mem[img->banks] ? mem[img->banks] + n * 8192 : NULL)) return false;
+            if (ours && img->banks == 0) img->chunks |= 1u << n;
         }
-        found = hdr[0] == 0;
+        if (ours) img->banks++;
     }
-    return found && img->chunks;
+    return img->banks && img->chunks;
 }
 
 // BIN/ROM: raw bytes at the address after an '@' in the name (hex, e.g. GAME@0000.BIN),
 // else at $8000 (AROS) when it fits there, else at $0000.
-static bool parse_bin(FIL *f, const char *name, cart_image_t *img) {
+static bool parse_bin(FIL *f, const char *name, cart_image_t *img, uint8_t *to) {
     uint32_t size = (uint32_t)f_size(f), addr = size <= 0x8000 ? 0x8000 : 0;
     const char *at = strchr(name, '@');
     if (at) {
@@ -94,17 +102,21 @@ static bool parse_bin(FIL *f, const char *name, cart_image_t *img) {
         if (end != at + 1) addr = (uint32_t)a;
     }
     if (size == 0 || addr + size > 65536) return false;
-    if (!read_exact(f, img->data + addr, size)) return false;
+    if (to && !read_exact(f, to + addr, size)) return false;
+    img->banks = 1;
     for (uint32_t n = addr / 8192; n < (addr + size + 8191) / 8192; n++) img->chunks |= 1u << n;
     return true;
 }
 
-static bool load(const entry_t *e, cart_image_t *img) {
+// Reads bank n of a cart into mem[n] where that isn't NULL; the rest is only checked.
+static bool load(const entry_t *e, cart_image_t *img, uint8_t *const *mem) {
     FIL f;
     if (f_open(&f, e->name, FA_READ) != FR_OK) return false;
-    memset(img->data, 0xff, sizeof img->data);                    // what an empty dock reads
-    img->chunks = img->ram = 0;
-    bool ok = ends_with(e->name, ".dck") ? parse_dck(&f, img) : parse_bin(&f, e->name, img);
+    for (int b = 0; b < MAX_BANKS; b++) if (mem[b]) memset(mem[b], 0xff, BANK_SIZE);  // what an empty dock reads
+    img->banks = img->chunks = 0;
+    memset(img->ram, 0, sizeof img->ram);
+    bool ok = ends_with(e->name, ".dck") ? parse_dck(&f, img, mem) : parse_bin(&f, e->name, img, mem[0]);
+    img->loaded = ok && mem[0] == img->data;
     f_close(&f);
     if (ok) {
         strncpy(img->name, e->name, sizeof img->name - 1);
@@ -113,7 +125,7 @@ static bool load(const entry_t *e, cart_image_t *img) {
     return ok;
 }
 
-bool loader_scan(cart_image_t *img, bool boot) {
+bool loader_scan(cart_image_t *img, bool boot, bool with_data) {
     n_cur = 0;
     f_mount(NULL, "", 0);
     if (f_mount(&fs, "", 1) != FR_OK) { printf("drive: no FAT volume\n"); return false; }
@@ -146,12 +158,13 @@ bool loader_scan(cart_image_t *img, bool boot) {
     bool changed = false;
     if (pick && !same(pick, &chosen)) {
         entry_t e = *pick;
-        if (load(&e, img)) {
+        uint8_t *const mem[MAX_BANKS] = {with_data ? img->data : NULL};
+        if (load(&e, img, mem)) {
             chosen = e;
             changed = true;
             config_set_cart(e.name);
-            printf("drive: cart %s (%lu bytes, chunks %02x, RAM %02x)\n", e.name, (unsigned long)e.size,
-                   img->chunks, img->ram);
+            printf("drive: cart %s (%lu bytes, banks %u, chunks %02x, RAM %02x)\n", e.name, (unsigned long)e.size,
+                   img->banks, img->chunks, img->ram[0]);
         } else {
             printf("drive: %s is not a cart image I can use\n", e.name);
             if (boot) chosen = e;                                 // don't retry it on every scan
@@ -179,21 +192,31 @@ int loader_list(char (*names)[64], int max) {
     return n;
 }
 
-bool loader_load_name(const char *name, cart_image_t *img) {
+static bool load_by_name(const char *name, cart_image_t *img, uint8_t *const *mem) {
     for (int i = 0; i < n_cur; i++) {
         if (strcmp(cur[i].name, name) != 0) continue;
         entry_t e = cur[i];
         if (f_mount(&fs, "", 1) != FR_OK) return false;
-        bool ok = load(&e, img);
+        bool ok = load(&e, img, mem);
         f_mount(NULL, "", 0);
-        if (ok) {
-            chosen = e;
-            config_set_cart(e.name);
-            printf("menu: cart %s (chunks %02x, RAM %02x)\n", e.name, img->chunks, img->ram);
-        }
+        if (ok) chosen = e;
         return ok;
     }
     return false;
+}
+
+bool loader_load_name(const char *name, cart_image_t *img) {
+    uint8_t *const mem[MAX_BANKS] = {img->data};
+    if (!load_by_name(name, img, mem)) return false;
+    config_set_cart(chosen.name);
+    printf("menu: cart %s (banks %u, chunks %02x, RAM %02x)\n", chosen.name, img->banks, img->chunks, img->ram[0]);
+    return true;
+}
+
+bool loader_load_banks(const char *name, cart_image_t *img, uint8_t *const *mem) {
+    char wanted[sizeof chosen.name];                              // `name` may be img->name
+    strcpy(wanted, name);
+    return load_by_name(wanted, img, mem);
 }
 
 const char *loader_current(void) { return chosen.name; }

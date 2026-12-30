@@ -7,6 +7,11 @@
 //                             the mailbox ($BFFF) is also passed to core 0.
 // The 74LVC245 does the rest in hardware: enabled by ROSCS | MREQ | BUS_OFF, direction RD.
 //
+// A banked cart (a .dck with banks 1, 2... after bank 0) has up to 6 x 64 KB in SRAM. The
+// 2068 sees one bank at a time: writing $B0 + n to $FFFF in the dock selects bank n. Other
+// values, banks the cart hasn't got, and ordinary carts leave $FFFF as it always was. Bank 0
+// is selected at power-up.
+//
 // Core 0 keeps BUS_OFF high until DOCK_SENSE shows a steady 2068 +5 V (and drops it at once
 // when it goes), runs USB (serial + the cart drive), blinks the LEDs and prints status.
 // Each time the 2068 powers up, core 0 picks what to serve:
@@ -62,14 +67,26 @@ enum {
 #define MENU_MAX 100
 #define MAILBOX 0xbfff
 
-static uint8_t image[65536];                          // SRAM copy core 1 serves
-static volatile uint8_t ram_chunks;
+// the bank register of a banked cart: $B0-$BF written here
+#define BANK_REG 0xffff
+#define BANK_KEY 0xb0
+
+static uint8_t image[BANK_SIZE];                      // SRAM copy core 1 serves
+static uint8_t more_banks[MAX_BANKS - 4][BANK_SIZE];
+static uint8_t bank_ram[MAX_BANKS];
+static volatile uint8_t n_banks;                      // more than 1: a banked cart is being served
+static volatile uint32_t bank_now;
 static volatile uint32_t n_reads, n_writes, last_addr;
 static volatile uint32_t mailbox;                     // 0x100 | byte when the 2068 writes $BFFF
 
 static cart_image_t cart;                             // the current cart, as loaded
 static cart_image_t staged;                           // a cart copied over USB, for the next power-up
 static cart_image_t menu;                             // the menu, with the directory filled in
+
+// Where the banks go. A banked cart borrows the memory of the three images above, so it is
+// read from the drive each time it is served. Not const: core 1 must not read flash.
+static uint8_t *bank_mem[MAX_BANKS] = {image, cart.data, staged.data, menu.data, more_banks[0], more_banks[1]};
+
 static char menu_names[MENU_MAX][64];
 static int menu_count;
 static bool staged_pending;
@@ -82,14 +99,16 @@ static uint8_t image_chunks;
 
 static void __not_in_flash_func(bus_core)(void) {
     save_and_disable_interrupts();
-    const uint8_t ram = ram_chunks;
+    const uint32_t banks = n_banks;
+    uint8_t *img = bank_mem[0];
+    uint32_t ram = bank_ram[0];
     uint32_t reads = 0, writes = 0;
     for (;;) {
         uint32_t g = sio_hw->gpio_in;
         if (!(g & (M_ROSCS | M_MREQ | M_RD))) {                       // dock read
             uint32_t a = g & 0xffff;
             sio_hw->gpio_clr = M_MD;
-            sio_hw->gpio_set = (uint32_t)image[a] << PIN_MD0;
+            sio_hw->gpio_set = (uint32_t)img[a] << PIN_MD0;
             sio_hw->gpio_oe_set = M_MD;
             while (!(sio_hw->gpio_in & (M_RD | M_ROSCS))) { }
             sio_hw->gpio_oe_clr = M_MD;
@@ -98,7 +117,11 @@ static void __not_in_flash_func(bus_core)(void) {
             uint32_t a = g & 0xffff;
             for (volatile int i = 0; i < 4; i++) { }                // let the buffer settle
             uint8_t d = (sio_hw->gpio_in >> PIN_MD0) & 0xff;
-            if (ram & (1u << (a >> 13))) image[a] = d;
+            if (a == BANK_REG && banks > 1 && (d & 0xf0) == BANK_KEY && (uint32_t)(d & 15) < banks) {
+                bank_now = d & 15;
+                img = bank_mem[d & 15];
+                ram = bank_ram[d & 15];
+            } else if (ram & (1u << (a >> 13))) img[a] = d;
             if (a == MAILBOX) mailbox = 0x100u | d;
             while (!(sio_hw->gpio_in & (M_WR | M_ROSCS))) { }
             n_writes = ++writes; last_addr = a;
@@ -107,20 +130,51 @@ static void __not_in_flash_func(bus_core)(void) {
 }
 
 // Only while BUS_OFF is high: stop core 1, swap the image, start it again.
-static void install(const cart_image_t *img, enum serving what) {
-    static bool running;
-    if (running) {
-        multicore_reset_core1();
-        sio_hw->gpio_oe_clr = M_MD;
-    }
-    memcpy(image, img->data, sizeof image);
+static bool bus_running;
+
+static void bus_stop(void) {
+    if (!bus_running) return;
+    multicore_reset_core1();
+    sio_hw->gpio_oe_clr = M_MD;
+    bus_running = false;
+}
+
+static void bus_start(const cart_image_t *img, enum serving what) {
     image_chunks = img->chunks;
-    ram_chunks = img->ram;
+    memcpy(bank_ram, img->ram, sizeof bank_ram);
+    n_banks = img->banks;
+    bank_now = 0;
     strncpy(image_name, img->name, sizeof image_name - 1);
     mailbox = 0;
     multicore_launch_core1(bus_core);
-    running = true;
+    bus_running = true;
     serving = what;
+}
+
+static void install(const cart_image_t *img, enum serving what) {
+    bus_stop();
+    memcpy(image, img->data, sizeof image);
+    bus_start(img, what);
+}
+
+// Serve the current cart. One that isn't in memory (a banked cart, or one chosen while a banked
+// cart had the memory) comes from the drive.
+static void serve_cart(void) {
+    if (cart.banks == 1 && cart.loaded) {
+        install(&cart, SERVE_CART);
+        return;
+    }
+    bus_stop();
+    uint32_t t0 = time_us_32();
+    cart.loaded = staged.loaded = false;
+    if (!loader_load_banks(cart.name, &cart, bank_mem)) {
+        n_banks = 0;
+        serving = SERVE_NONE;                        // off the bus until the next power-up
+        printf("cannot read %s from the drive any more\n", cart.name);
+        return;
+    }
+    bus_start(&cart, SERVE_CART);
+    printf("%u banks loaded in %lu us\n", cart.banks, (unsigned long)(time_us_32() - t0));
 }
 
 // The menu image: the menu program at $8000 and the drive's carts in its directory table.
@@ -140,7 +194,8 @@ static void build_menu(void) {
     menu.data[MENU_DIR] = (uint8_t)menu_count;
     menu.data[MENU_DIR + 1] = cur;
     menu.chunks = 0x30;                               // chunks 4 and 5 (the mailbox)
-    menu.ram = 0;
+    menu.banks = 1;
+    memset(menu.ram, 0, sizeof menu.ram);
     strcpy(menu.name, "cart menu");
 }
 
@@ -162,10 +217,11 @@ static void power_up(void) {
     bool want_menu = !gpio_get(PIN_MENU) || config_menu_next();
     config_set_menu_next(false);
     if (want_menu) {
+        bus_stop();                                   // the menu may be built where a bank was
         build_menu();
         install(&menu, SERVE_MENU);
     }
-    else install(&cart, SERVE_CART);
+    else serve_cart();
     printf("2068 on: serving %s\n", image_name);
 }
 
@@ -186,7 +242,7 @@ static void menu_choice(uint8_t entry) {
     memcpy(&cart, &staged, sizeof cart);
     staged_pending = false;                           // the menu choice wins over a USB copy
     gpio_put(PIN_BUS_OFF, 1);
-    install(&cart, SERVE_CART);
+    serve_cart();
 }
 
 int main(void) {
@@ -217,10 +273,12 @@ int main(void) {
     flashdisk_init();
     icon_install();                                   // the drive's Mac Finder icon
     config_init();
-    if (!loader_scan(&cart, true)) {
+    if (!loader_scan(&cart, true, true)) {
         memcpy(cart.data, rom_image_flash, sizeof cart.data);
         cart.chunks = ROM_IMAGE_CHUNKS;
-        cart.ram = ROM_IMAGE_RAM;
+        cart.ram[0] = ROM_IMAGE_RAM;
+        cart.banks = 1;
+        cart.loaded = true;
         strcpy(cart.name, ROM_IMAGE_NAME " (built in)");
     }
     uint32_t boot_us = time_us_32() - t0;
@@ -277,7 +335,8 @@ int main(void) {
         if (disk_changed && (disk_ejected || t - disk_last_write_ms > RESCAN_IDLE_MS)) {
             disk_changed = false;
             flashdisk_flush();
-            if (loader_scan(&staged, false)) {
+            // while a banked cart has the memory, only note which cart is next
+            if (loader_scan(&staged, false, n_banks <= 1)) {
                 staged_pending = true;
                 printf("new cart waiting: switch the 2068 off and on\n");
             }
@@ -291,9 +350,9 @@ int main(void) {
 
         if ((int32_t)(t - next_print) >= 0) {
             next_print = t + 1000;
-            printf("romemu " PICOCART_VERSION " %s [%s] chunks %02x RAM %02x  DOCK %.2f V VBUS %.2f V  bus %s  reads %lu (+%lu) "
+            printf("romemu " PICOCART_VERSION " %s [%s] bank %lu/%u chunks %02x RAM %02x  DOCK %.2f V VBUS %.2f V  bus %s  reads %lu (+%lu) "
                    "writes %lu  last %04lx  boot %lu us  flash %lu MB  PSRAM %lu MB\n",
-                   SERVING_NAME[serving], image_name, image_chunks, ram_chunks, dock, sense_volts(1),
+                   SERVING_NAME[serving], image_name, (unsigned long)bank_now, n_banks, image_chunks, bank_ram[0], dock, sense_volts(1),
                    bus_on ? "ON" : "off", (unsigned long)r, (unsigned long)(r - last_reads),
                    (unsigned long)n_writes, (unsigned long)last_addr, (unsigned long)boot_us,
                    (unsigned long)(flash_size >> 20), (unsigned long)(psram_bytes >> 20));

@@ -52,6 +52,17 @@ Two programs are in [`firmware/`](firmware). Both use the board header in [`firm
 
 [BUS.md](BUS.md) sets out exactly when the cart drives the 2068's buses, with references to the schematic and firmware. Read it if you're combining the cart with other hardware on the bus, such as a TS-Pico on the rear expansion port.
 
+### Banked carts
+
+A `.dck` file can hold more than one 64 KB dock bank: blocks for banks 1, 2 and so on straight after the block for bank 0. The cart takes up to 6 banks (384 KB), which is what the RP2350's SRAM has room for. The 2068 sees one bank at a time:
+
+- Writing `$B0` + *n* to `$FFFF` in the dock selects bank *n*. The write itself is not stored.
+- Other values, and banks the file doesn't have, select nothing. They are ordinary writes.
+- Bank 0 is selected when the 2068 is switched on. A reset without a power cycle leaves the bank as it was, so a program should select bank 0 before it returns to BASIC.
+- Carts with one bank have no bank register and work as before.
+
+A banked cart uses the memory that otherwise holds the next cart, so the firmware reads it from the drive each time the 2068 is switched on. RAM chunks go back to what the file says at the same time. The cart built in with `ROM_IMAGE` can't be banked. [`firmware/tests/host/run.sh`](firmware/tests/host/run.sh) tests the loader and the bank switch on a computer, with a C compiler and no cart. **Bank switching hasn't been tried on a real cart yet.**
+
 ### How the menu works
 
 The menu is a machine-code AROS cart that the firmware serves at $8000, with a directory table at $9000 that lists the carts on the drive. When you choose one, the menu copies a short routine into HOME RAM and runs it from there. The routine writes the entry number to $BFFF in the dock, the cart's mailbox. It then waits about a second while the firmware swaps in the chosen cart, pages HOME back in and jumps to $0000. The 2068 starts up again and reads the new cart's header. [`firmware/tests/menu_dck.py`](firmware/tests/menu_dck.py) builds the menu with a test directory as a `.dck`, for trying it in an emulator such as ZEsarUX.
